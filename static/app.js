@@ -25,7 +25,7 @@ function showSearchLinks(ingredients, taste) {
   }
 }
 
-searchButton.addEventListener("click", async () => {
+searchButton.addEventListener("click", () => {
   if (searchButton.disabled || !form.reportValidity()) return;
   const ingredients = document.querySelector("#ingredients").value.trim();
   if (!ingredients) {
@@ -34,40 +34,10 @@ searchButton.addEventListener("click", async () => {
   }
 
   const taste = form.elements.taste.value;
-  setRecipeActionsBusy(true);
-  result.textContent = "Searching the web for recipes…";
-
-  try {
-    if (location.protocol === "file:") throw new Error("Server required");
-    const response = await fetch("/recipe/search", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({ingredients, taste})
-    });
-    if (!response.ok) throw new Error("Search unavailable");
-    const {results} = await response.json();
-
-    result.replaceChildren();
-    if (results.length) {
-      add(result, "h3", "Recipes from the web");
-      const list = add(result, "ul", "");
-      for (const {title, url} of results) {
-        addSourceLink(add(list, "li", ""), title, url);
-      }
-    } else {
-      add(result, "p", "No matching recipes were found.");
-    }
-  } catch {
-    result.textContent = "Built-in web search is unavailable. Try these search links.";
-  } finally {
-    showSearchLinks(ingredients, taste);
-    setRecipeActionsBusy(false);
-  }
+  result.replaceChildren();
+  add(result, "p", "Choose where to search for recipes:");
+  showSearchLinks(ingredients, taste);
 });
-const samples = [
-  {name:"Banana crunch yogurt bowl", taste:"Sweet", items:["plain Greek yogurt","banana","oats"], steps:["Spoon 200 g of plain Greek yogurt into a bowl.","Slice a banana over the yogurt and sprinkle with two tablespoons of oats."]},
-  {name:"Chickpea cottage cheese toast", taste:"Savory", items:["chickpeas","cottage cheese","bread"], steps:["Toast a slice of bread and spread with cottage cheese.","Mash two spoonfuls of cooked chickpeas and pile them on top."]}
-];
 function add(parent, tag, value) {
   const node = document.createElement(tag);
   node.textContent = value;
@@ -89,7 +59,19 @@ form.onsubmit = async event => {
   if (!ingredients) {result.textContent = "Enter at least one ingredient."; return;}
   const taste = form.elements.taste.value;
   setRecipeActionsBusy(true);
-  result.textContent = "Finding your recipe…";
+result.innerHTML = `<div class="recipe-loading" role="status" aria-live="polite">
+    <svg class="loading-logo" viewBox="0 0 64 64" aria-hidden="true">
+      <g class="loading-flower">
+        <path d="M32 27C23 17 26 8 32 2c6 6 9 15 0 25Z" fill="#8fc8f5"/>
+        <path d="M29 27C17 24 11 17 13 10c9 1 16 7 16 17Z" fill="#8fc8f5"/>
+        <path d="M35 27c12-3 18-10 16-17-9 1-16 7-16 17Z" fill="#8fc8f5"/>
+      </g>
+      <path d="M5 34c8-1 14 2 19 6 3-7 6-10 8-11 3 2 6 5 8 11 5-4 11-7 19-6-2 14-13 22-27 22S7 48 5 34Z" fill="#122c47"/>
+      <path d="M23 39c3-4 6-7 9-9 3 2 6 5 9 9" fill="none" stroke="#f2f7fc" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+    <span>Creating your recipe…</span>
+  </div>`;
+  result.scrollIntoView({behavior: "smooth", block: "center"});
   try {
     let recipe;
     if (location.protocol !== "file:") {
@@ -97,13 +79,9 @@ form.onsubmit = async event => {
       if (!response.ok) throw Error();
       recipe = (await response.json()).recipe;
     }
-    const generated = Boolean(recipe);
-    if (!recipe) {
-      const score = item => item.items.filter(word => ingredients.toLowerCase().includes(word.split(" ").pop())).length;
-      recipe = samples.filter(item => taste === "Surprise me" || item.taste === taste).sort((a,b) => score(b)-score(a))[0];
-    }
+    if (!recipe) throw new Error("AI recipe service is unavailable");
     result.replaceChildren();
-    add(result,"small",generated ? "AI-generated recipe" : "Sample recipe · Preview mode");
+    add(result,"small","AI-generated recipe");
     add(result,"h3",recipe.name);
     showRecipe(result,recipe);
     const save = add(result,"button","Save to collection");
@@ -112,21 +90,92 @@ form.onsubmit = async event => {
       try {localStorage.setItem("recipe-project",JSON.stringify(collection));save.textContent="Saved";} catch {save.textContent="Saved for this session";}
       save.disabled=true;
     };
+    result.scrollIntoView({behavior: "smooth", block: "start"});
   } catch {result.textContent="The recipe service is unavailable. Please try again.";}
   finally {setRecipeActionsBusy(false);}
 };
 
 const ingredientInput = document.querySelector("#ingredients");
 const ingredientOptions = document.querySelector("#ingredient-options");
+const suggestionBox = document.querySelector("#ingredient-suggestions");
 const choices = [...ingredientOptions.querySelectorAll("input")];
+let suggestionRequest;
+let suggestionTimer;
+
 function getIngredients() {
   return ingredientInput.value.split(",").map(value => value.trim()).filter(Boolean);
 }
+
 function syncChoices() {
   const values = getIngredients().map(value => value.toLowerCase());
   choices.forEach(choice => { choice.checked = values.includes(choice.value.toLowerCase()); });
 }
-ingredientInput.addEventListener("input", syncChoices);
+
+function currentIngredientQuery() {
+  const currentPart = ingredientInput.value.split(",").at(-1).trim();
+  return currentPart.split(/\s+/).at(-1) || "";
+}
+
+function addSuggestedIngredient(item) {
+  const parts = ingredientInput.value.split(",").map(value => value.trim()).filter(Boolean);
+  if (parts.length) parts.pop();
+  parts.push(item);
+  ingredientInput.value = `${parts.join(", ")}, `;
+}
+
+async function loadIngredientSuggestions() {
+  const query = currentIngredientQuery();
+  suggestionBox.replaceChildren();
+  suggestionBox.hidden = true;
+  if (query.length < 2) return;
+
+  suggestionRequest?.abort();
+  suggestionRequest = new AbortController();
+  try {
+    const response = await fetch(`/ingredients/suggest?q=${encodeURIComponent(query)}`, {signal: suggestionRequest.signal});
+    if (!response.ok) return;
+    const {suggestions} = await response.json();
+    const selected = getIngredients().map(value => value.toLowerCase());
+    const available = suggestions.filter(item => !selected.includes(item.toLowerCase()));
+    if (!available.length) {
+      add(suggestionBox, "span", "No matching ingredients found.");
+      suggestionBox.hidden = false;
+      return;
+    }
+
+    available.forEach(item => {
+      const option = add(suggestionBox, "button", item);
+      option.type = "button";
+      option.className = "ingredient-suggestion";
+      option.setAttribute("role", "option");
+      option.addEventListener("click", () => {
+        addSuggestedIngredient(item);
+        suggestionBox.replaceChildren();
+        suggestionBox.hidden = true;
+        syncChoices();
+        ingredientInput.focus();
+      });
+    });
+    suggestionBox.hidden = false;
+  } catch (error) {
+    if (error.name !== "AbortError") console.error("Ingredient suggestions unavailable", error);
+  }
+}
+
+ingredientInput.addEventListener("input", () => {
+  syncChoices();
+  clearTimeout(suggestionTimer);
+  suggestionTimer = setTimeout(loadIngredientSuggestions, 180);
+});
+
+ingredientInput.addEventListener("keydown", event => {
+  if (event.key === "Escape") suggestionBox.hidden = true;
+});
+
+document.addEventListener("click", event => {
+  if (!event.target.closest(".ingredient-picker")) suggestionBox.hidden = true;
+});
+
 ingredientOptions.addEventListener("change", event => {
   const choice = event.target;
   const values = getIngredients().filter(value => value.toLowerCase() !== choice.value.toLowerCase());
@@ -135,4 +184,5 @@ ingredientOptions.addEventListener("change", event => {
   if (updated.length <= ingredientInput.maxLength) ingredientInput.value = updated;
   syncChoices();
 });
+
 syncChoices();
