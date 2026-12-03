@@ -29,5 +29,7 @@ Ingredient suggestions contain 100 common local ingredients and query USDA FoodD
 - Added AJAX ingredient suggestions with 100 common pantry and fridge ingredients, including milk, flour, maple syrup, honey, and coconut sugar. Common local matches appear without waiting for USDA.
 - Tightened recipe generation so it follows the entered ingredients, applies salt and pepper only to savory recipes, and suggests approved cooking fats when needed.
 - Changed web search to provide Google, Instagram, and Facebook search links when built-in search is unavailable.
+- Updated the homepage branding, bowl image, loading animation, and spacing so the recipe controls fit the opening view more comfortably.
+- Added collection-page navigation and a delete button for each saved recipe.
 
-Validation recorded during development: Python compilation, JavaScript syntax, `git diff --check`, and Flask test-client queries for common ingredients and sugar filtering.
+Validation recorded during development: Python compilation, JavaScript syntax, `git diff --check`, and Flask test-client queries for common ingredients and sugar filtering. The visual changes do not have an automated browser test.

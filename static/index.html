@@ -11,13 +11,31 @@
     </head>
     <body>
         <header>
-            <strong>Pure Nutrition</strong>
-            <a href="/collection">My collection</a>
+            <a class="brand" href="/" aria-label="Pure Nutrition home">
+                <svg class="brand-icon" viewBox="0 0 64 64" role="img" aria-label="Lotus bowl">
+                    <path d="M32 27C23 17 26 8 32 2c6 6 9 15 0 25Z" fill="#8fc8f5"/>
+                    <path d="M29 27C17 24 11 17 13 10c9 1 16 7 16 17Z" fill="#8fc8f5"/>
+                    <path d="M35 27c12-3 18-10 16-17-9 1-16 7-16 17Z" fill="#8fc8f5"/>
+                    <path d="M5 34c8-1 14 2 19 6 3-7 6-10 8-11 3 2 6 5 8 11 5-4 11-7 19-6-2 14-13 22-27 22S7 48 5 34Z" fill="#122c47"/>
+                    <path d="M23 39c3-4 6-7 9-9 3 2 6 5 9 9" fill="none" stroke="#f2f7fc" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+                <span>Pure Nutrition</span>
+            </a>
+            <a class="my-collection-button" href="/collection">My collection</a>
         </header>
         <main>
             <section class="hero">
                 <div>
-                    <h1>Pure Nutrition</h1>
+                    <div class="hero-brand">
+                        <svg class="hero-lotus" viewBox="0 0 64 64" role="img" aria-label="Lotus bowl">
+                            <path d="M32 27C23 17 26 8 32 2c6 6 9 15 0 25Z" fill="#8fc8f5"/>
+                            <path d="M29 27C17 24 11 17 13 10c9 1 16 7 16 17Z" fill="#8fc8f5"/>
+                            <path d="M35 27c12-3 18-10 16-17-9 1-16 7-16 17Z" fill="#8fc8f5"/>
+                            <path d="M5 34c8-1 14 2 19 6 3-7 6-10 8-11 3 2 6 5 8 11 5-4 11-7 19-6-2 14-13 22-27 22S7 48 5 34Z" fill="#122c47"/>
+                            <path d="M23 39c3-4 6-7 9-9 3 2 6 5 9 9" fill="none" stroke="#f2f7fc" stroke-width="2.5" stroke-linecap="round"/>
+                        </svg>
+                        <h1>Pure Nutrition</h1>
+                    </div>
                     <p>Focus on healthy, high-protein recipes with pure ingredients for everyday cooking.</p>
                 </div>
                 <div class="hero-photo">
@@ -30,7 +48,8 @@
                 <form>
                     <div class="ingredient-picker">
                         <label for="ingredients">Your ingredients</label>
-                        <input id="ingredients" placeholder="e.g. yogurt, banana, oats" maxlength="400" required>
+                        <input id="ingredients" placeholder="e.g. yogurt, banana, oats" maxlength="400" autocomplete="off" aria-autocomplete="list" aria-controls="ingredient-suggestions" required>
+                        <div id="ingredient-suggestions" class="ingredient-suggestions" role="listbox" aria-label="Ingredient suggestions" hidden></div>
                         <details class="ingredient-menu">
                             <summary>Browse ingredients</summary>
                             <fieldset id="ingredient-options">
@@ -75,8 +94,8 @@
                         <label><input type="radio" name="taste" value="Surprise me" checked> Surprise me</label>
                     </fieldset>
                     <div class="recipe-actions">
-                        <button id="generate-recipe" type="submit">Find a recipe</button>
-                        <button id="search-recipes" type="button">Search the web</button>
+                        <button id="generate-recipe" type="submit">Create a recipe</button>
+                        <button id="search-recipes" type="button">Find your recipe on the web</button>
                     </div>
                 </form>
                 <article id="result" aria-live="polite"></article>

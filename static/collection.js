@@ -20,12 +20,31 @@ try {
     recipes = [];
 }
 
-if (recipes.length === 0) {
-    saved.textContent = "Your saved recipes will appear here.";
-} else {
-    recipes.forEach(recipe => {
+function renderCollection() {
+    saved.replaceChildren();
+    if (recipes.length === 0) {
+        saved.textContent = "Your saved recipes will appear here.";
+        return;
+    }
+
+    recipes.forEach((recipe, index) => {
         const card = add(saved, "details", "");
-        add(card, "summary", recipe.name);
+        const summary = add(card, "summary", recipe.name);
+        const remove = add(summary, "button", "Delete");
+        remove.type = "button";
+        remove.className = "delete-recipe";
+        remove.setAttribute("aria-label", `Delete ${recipe.name}`);
+        remove.addEventListener("click", event => {
+            event.preventDefault();
+            event.stopPropagation();
+            recipes.splice(index, 1);
+            try {
+                localStorage.setItem("recipe-project", JSON.stringify(recipes));
+            } catch {}
+            renderCollection();
+        });
         showRecipe(card, recipe);
     });
 }
+
+renderCollection();
