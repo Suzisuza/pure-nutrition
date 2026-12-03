@@ -1,1 +1,87 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The Recipe Project</title><link rel="stylesheet" href="style.css"><body><header><strong>✳ The Recipe Project</strong><a href="#collection">My collection ↗</a></header><main><section class="hero"><div><h1>What's in<br>your <em>fridge?</em></h1><p>Turn what you have into a high-protein meal or sweet treat, without white sugar.</p></div><div class="plate" aria-hidden="true"><div class="food"></div></div></section><section class="panel"><h2>Make something good.</h2><form><label for="ingredients">Your ingredients</label><input id="ingredients" placeholder="e.g. yogurt, banana, oats" maxlength="400" required><fieldset><legend>What are you craving?</legend><label><input type="radio" name="taste" value="Sweet"> Sweet</label><label><input type="radio" name="taste" value="Savory"> Savory</label><label><input type="radio" name="taste" value="Surprise me" checked> Surprise me</label></fieldset><button>Find a recipe ↗</button></form><article id="result" aria-live="polite"></article></section><section id="collection"><h2>My collection</h2><div id="saved"></div></section></main><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Pure Nutrition</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap">
+        <link rel="stylesheet" href="style.css">
+    </head>
+    <body>
+        <header>
+            <strong>Pure Nutrition</strong>
+            <a href="/collection">My collection</a>
+        </header>
+        <main>
+            <section class="hero">
+                <div>
+                    <h1>Pure Nutrition</h1>
+                    <p>Focus on healthy, high-protein recipes with pure ingredients for everyday cooking.</p>
+                </div>
+                <div class="hero-photo">
+                    <img src="steak-bowl-sketch.png" width="1536" height="1024"
+                        alt="Steak bowl with sliced ribeye, a fried egg, cottage cheese, avocado and baby spinach">
+                </div>
+            </section>
+            <section class="panel">
+                <h2>What&rsquo;s in your fridge?</h2>
+                <form>
+                    <div class="ingredient-picker">
+                        <label for="ingredients">Your ingredients</label>
+                        <input id="ingredients" placeholder="e.g. yogurt, banana, oats" maxlength="400" required>
+                        <details class="ingredient-menu">
+                            <summary>Browse ingredients</summary>
+                            <fieldset id="ingredient-options">
+                                <legend>Choose ingredients</legend>
+                                <label><input type="checkbox" value="Eggs"> Eggs</label>
+                                <label><input type="checkbox" value="Chicken"> Chicken</label>
+                                <label><input type="checkbox" value="Steak"> Steak</label>
+                                <label><input type="checkbox" value="Salmon"> Salmon</label>
+                                <label><input type="checkbox" value="Tuna"> Tuna</label>
+                                <label><input type="checkbox" value="Turkey"> Turkey</label>
+                                <label><input type="checkbox" value="Cottage cheese"> Cottage cheese</label>
+                                <label><input type="checkbox" value="Greek yogurt"> Greek yogurt</label>
+                                <label><input type="checkbox" value="Quark"> Quark</label>
+                                <label><input type="checkbox" value="Tofu"> Tofu</label>
+                                <label><input type="checkbox" value="Edamame"> Edamame</label>
+                                <label><input type="checkbox" value="Chickpeas"> Chickpeas</label>
+                                <label><input type="checkbox" value="Lentils"> Lentils</label>
+                                <label><input type="checkbox" value="Black beans"> Black beans</label>
+                                <label><input type="checkbox" value="Oats"> Oats</label>
+                                <label><input type="checkbox" value="Quinoa"> Quinoa</label>
+                                <label><input type="checkbox" value="Brown rice"> Brown rice</label>
+                                <label><input type="checkbox" value="Whole wheat pasta"> Whole wheat pasta</label>
+                                <label><input type="checkbox" value="Spinach"> Spinach</label>
+                                <label><input type="checkbox" value="Broccoli"> Broccoli</label>
+                                <label><input type="checkbox" value="Avocado"> Avocado</label>
+                                <label><input type="checkbox" value="Tomatoes"> Tomatoes</label>
+                                <label><input type="checkbox" value="Bell peppers"> Bell peppers</label>
+                                <label><input type="checkbox" value="Carrots"> Carrots</label>
+                                <label><input type="checkbox" value="Sweet potato"> Sweet potato</label>
+                                <label><input type="checkbox" value="Mushrooms"> Mushrooms</label>
+                                <label><input type="checkbox" value="Banana"> Banana</label>
+                                <label><input type="checkbox" value="Blueberries"> Blueberries</label>
+                                <label><input type="checkbox" value="Raspberries"> Raspberries</label>
+                                <label><input type="checkbox" value="Almonds"> Almonds</label>
+                            </fieldset>
+                        </details>
+                    </div>
+                    <fieldset>
+                        <legend>What are you craving?</legend>
+                        <label><input type="radio" name="taste" value="Sweet"> Sweet</label>
+                        <label><input type="radio" name="taste" value="Savory"> Savory</label>
+                        <label><input type="radio" name="taste" value="Surprise me" checked> Surprise me</label>
+                    </fieldset>
+                    <div class="recipe-actions">
+                        <button id="generate-recipe" type="submit">Find a recipe</button>
+                        <button id="search-recipes" type="button">Search the web</button>
+                    </div>
+                </form>
+                <article id="result" aria-live="polite"></article>
+            </section>
+        </main>
+        <script src="app.js"></script>
+    </body>
+</html>
