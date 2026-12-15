@@ -9,11 +9,13 @@ From the project folder in PowerShell:
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+$env:GEMINI_API_KEY = "your-gemini-api-key"
+# Optional extra AI provider:
 $env:OPENROUTER_API_KEY = "your-openrouter-api-key"
 .\.venv\Scripts\python.exe -m flask --app app run
 ```
 
-Then open <http://127.0.0.1:5000>. Keep API keys out of Git. The app uses `OPENROUTER_API_KEY` and tries a short, ordered chain of OpenRouter models explicitly marked `:free`. It does not fall back to paid models. Free models can still be busy or rate-limited, so generation may occasionally need another attempt.
+Then open <http://127.0.0.1:5000>. Keep API keys out of Git. The app tries Gemini's free Flash models, then an optional chain of OpenRouter models explicitly marked `:free`. If all AI providers are unavailable, a local recipe builder still returns a practical recipe using the listed ingredients. No paid model is selected.
 
 The recipe prompt uses only the ingredients entered by the user, with water available. Savory recipes include salt and pepper to taste when appropriate; sweet recipes must not include salt or pepper. If frying fat is needed but not listed, the recipe may suggest coconut oil, avocado oil, animal fat, or butter as optional choices.
 
@@ -28,7 +30,7 @@ Ingredient suggestions contain 100 common local ingredients and query USDA FoodD
 
 ## Recent changes
 
-- Added an ordered fallback chain of three OpenRouter `:free` models for recipe generation. The app does not call Gemini or permit selecting a paid model; it displays the server's helpful retry message if all free models are unavailable. AWS retrieves the OpenRouter key from the encrypted `/pure-nutrition/openrouter-api-key` Parameter Store entry.
+- Added a free Gemini model fallback chain, an optional OpenRouter `:free` chain, and a local recipe builder so recipe generation continues during provider outages. AWS retrieves the Gemini key from `/pure-nutrition/gemini-api-key`; the OpenRouter key is optional.
 - Added per-serving estimated calories, macros, minerals, and vitamins using USDA FoodData Central ingredient records.
 - Added AJAX ingredient suggestions with 100 common pantry and fridge ingredients, including milk, flour, maple syrup, honey, and coconut sugar. Common local matches appear without waiting for USDA.
 - Tightened recipe generation so it follows the entered ingredients, applies salt and pepper only to savory recipes, and suggests approved cooking fats when needed.

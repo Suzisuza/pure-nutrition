@@ -7,7 +7,7 @@ This Terraform configuration deploys the Pure Nutrition Flask app on one Ubuntu 
 - One `t3.micro` EC2 instance with an encrypted 8 GB `gp3` root disk.
 - Nginx serves the app through HTTPS and proxies it to Gunicorn on localhost.
 - A dedicated IAM role reads API keys from Systems Manager Parameter Store. Keys are not stored in Git or Terraform state.
-- Recipe generation tries an ordered chain of three OpenRouter models explicitly marked `:free`; it never falls back to paid models. Free models can still be busy or rate-limited, and the app explains when the user should retry.
+- Recipe generation tries Gemini's free Flash model chain, then an optional OpenRouter `:free` model chain. If those providers are unavailable, a local recipe builder still returns a recipe from the listed ingredients. No paid model is selected.
 - SSH is not opened to the internet.
 - A small VPC and public subnet are created for this app. No NAT Gateway or load balancer is created.
 
@@ -15,15 +15,15 @@ The app source is cloned from the public `main` branch of `Suzisuza/pure-nutriti
 
 ## Before Terraform
 
-In Systems Manager Parameter Store, create this parameter in `us-east-1`:
+In Systems Manager Parameter Store, create this required parameter in `us-east-1`:
 
-- Name: `/pure-nutrition/openrouter-api-key`
+- Name: `/pure-nutrition/gemini-api-key`
 - Tier: Standard
 - Type: SecureString
 - KMS key: `alias/aws/ssm`
-  - Value: the OpenRouter API key
+  - Value: the Gemini API key
 
-Enter the key only in AWS. Never add it to a project file, Terraform variable, command history, or GitHub. The current EC2 startup script also reads `/pure-nutrition/gemini-api-key` for legacy compatibility, but recipe generation no longer sends requests to Gemini.
+Enter the key only in AWS. Never add it to a project file, Terraform variable, command history, or GitHub. `/pure-nutrition/openrouter-api-key` is optional and used only as a second AI provider; if neither AI provider responds, the app uses its local recipe builder.
 
 ## Deploy
 

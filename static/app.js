@@ -110,16 +110,18 @@ result.innerHTML = `<div class="recipe-loading" role="status" aria-live="polite"
   result.scrollIntoView({behavior: "smooth", block: "center"});
   try {
     let recipe;
+    let recipeProvider;
     if (location.protocol !== "file:") {
       const response = await fetch("/recipe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ingredients,taste})});
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "The server is busy at the moment. Please try again shortly.");
       recipe = data.recipe;
+      recipeProvider = data.provider;
     }
     if (!recipe) throw new Error("The server is busy at the moment. Please try again shortly.");
     await keepSpinnerVisible();
     result.replaceChildren();
-    add(result,"small","AI-generated recipe");
+    add(result,"small",recipeProvider === "Local backup" ? "Quick recipe · local backup" : "AI-generated recipe");
     add(result,"h3",recipe.name);
     showRecipe(result,recipe);
     const save = add(result,"button","Save to collection");
