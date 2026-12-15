@@ -90,6 +90,11 @@ form.onsubmit = async event => {
   if (!ingredients) {result.textContent = "Enter at least one ingredient."; return;}
   const taste = form.elements.taste.value;
   setRecipeActionsBusy(true);
+  const loadingStartedAt = performance.now();
+  const keepSpinnerVisible = () => new Promise(resolve => {
+    const remaining = Math.max(0, 2200 - (performance.now() - loadingStartedAt));
+    setTimeout(resolve, remaining);
+  });
 result.innerHTML = `<div class="recipe-loading" role="status" aria-live="polite">
     <svg class="loading-logo" viewBox="0 0 64 64" aria-hidden="true">
       <g class="loading-flower">
@@ -108,10 +113,11 @@ result.innerHTML = `<div class="recipe-loading" role="status" aria-live="polite"
     if (location.protocol !== "file:") {
       const response = await fetch("/recipe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ingredients,taste})});
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "The recipe service is unavailable. Please try again.");
+      if (!response.ok) throw new Error(data.error || "The server is busy at the moment. Please try again shortly.");
       recipe = data.recipe;
     }
-    if (!recipe) throw new Error("AI recipe service is unavailable");
+    if (!recipe) throw new Error("The server is busy at the moment. Please try again shortly.");
+    await keepSpinnerVisible();
     result.replaceChildren();
     add(result,"small","AI-generated recipe");
     add(result,"h3",recipe.name);
@@ -123,7 +129,10 @@ result.innerHTML = `<div class="recipe-loading" role="status" aria-live="polite"
       save.disabled=true;
     };
     result.scrollIntoView({behavior: "smooth", block: "start"});
-  } catch (error) {result.textContent=error.message || "The recipe service is unavailable. Please try again.";}
+  } catch (error) {
+    await keepSpinnerVisible();
+    result.textContent=error.message || "The server is busy at the moment. Please try again shortly.";
+  }
   finally {setRecipeActionsBusy(false);}
 };
 

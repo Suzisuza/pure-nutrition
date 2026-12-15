@@ -380,7 +380,7 @@ def recipe():
     if result:
         result["nutrition"] = _calculate_recipe_nutrition(result)
         return {"recipe": result, "provider": "OpenRouter Free"}
-    return {"error": "All free recipe models are busy. Please try again shortly."}, 502
+    return {"error": "The server is busy at the moment. Please try again shortly."}, 502
 
 @app.post("/recipe/search")
 def search_recipes():
