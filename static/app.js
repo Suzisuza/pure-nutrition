@@ -51,12 +51,12 @@ function showRecipe(parent, recipe) {
   recipe.steps.forEach(step => add(list,"li",step));
 }
 function showNutrition(parent, nutrition) {
-  if (!nutrition) return;
   const section = add(parent, "section", "");
   section.className = "nutrition-card";
   add(section, "h4", "Estimated nutrition per serving");
-  if (!nutrition.available) {
+  if (!nutrition || !nutrition.available) {
     add(section, "p", "Nutrition estimates are temporarily unavailable.");
+    add(section, "small", "Nutrition data is calculated from USDA FoodData Central ingredient matches.");
     return;
   }
 
@@ -70,7 +70,7 @@ function showNutrition(parent, nutrition) {
       const entry = add(grid, "div", "");
       entry.className = "nutrition-value";
       add(entry, "dt", nutrient.label);
-      const value = nutrient.value === null ? "—" : `${nutrient.value} ${nutrient.unit}`;
+      const value = nutrient.value == null ? "Not available" : `${nutrient.value} ${nutrient.unit}`;
       add(entry, "dd", value);
     }
   }
