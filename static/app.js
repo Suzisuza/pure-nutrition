@@ -107,8 +107,9 @@ result.innerHTML = `<div class="recipe-loading" role="status" aria-live="polite"
     let recipe;
     if (location.protocol !== "file:") {
       const response = await fetch("/recipe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ingredients,taste})});
-      if (!response.ok) throw Error();
-      recipe = (await response.json()).recipe;
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "The recipe service is unavailable. Please try again.");
+      recipe = data.recipe;
     }
     if (!recipe) throw new Error("AI recipe service is unavailable");
     result.replaceChildren();
@@ -122,7 +123,7 @@ result.innerHTML = `<div class="recipe-loading" role="status" aria-live="polite"
       save.disabled=true;
     };
     result.scrollIntoView({behavior: "smooth", block: "start"});
-  } catch {result.textContent="The recipe service is unavailable. Please try again.";}
+  } catch (error) {result.textContent=error.message || "The recipe service is unavailable. Please try again.";}
   finally {setRecipeActionsBusy(false);}
 };
 

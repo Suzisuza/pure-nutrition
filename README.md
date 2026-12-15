@@ -13,7 +13,7 @@ $env:OPENROUTER_API_KEY = "your-openrouter-api-key"
 .\.venv\Scripts\python.exe -m flask --app app run
 ```
 
-Then open <http://127.0.0.1:5000>. Keep API keys out of Git. The app uses `OPENROUTER_API_KEY` and is locked to OpenRouter's `openrouter/free` router, which routes requests only to free models. Free-model availability and rate limits can vary.
+Then open <http://127.0.0.1:5000>. Keep API keys out of Git. The app uses `OPENROUTER_API_KEY` and tries a short, ordered chain of OpenRouter models explicitly marked `:free`. It does not fall back to paid models. Free models can still be busy or rate-limited, so generation may occasionally need another attempt.
 
 The recipe prompt uses only the ingredients entered by the user, with water available. Savory recipes include salt and pepper to taste when appropriate; sweet recipes must not include salt or pepper. If frying fat is needed but not listed, the recipe may suggest coconut oil, avocado oil, animal fat, or butter as optional choices.
 
@@ -28,7 +28,7 @@ Ingredient suggestions contain 100 common local ingredients and query USDA FoodD
 
 ## Recent changes
 
-- Switched recipe generation to OpenRouter's `openrouter/free` router only. The app does not call Gemini or permit selecting a paid OpenRouter model. AWS retrieves the OpenRouter key from the encrypted `/pure-nutrition/openrouter-api-key` Parameter Store entry.
+- Added an ordered fallback chain of three OpenRouter `:free` models for recipe generation. The app does not call Gemini or permit selecting a paid model; it displays the server's helpful retry message if all free models are unavailable. AWS retrieves the OpenRouter key from the encrypted `/pure-nutrition/openrouter-api-key` Parameter Store entry.
 - Added per-serving estimated calories, macros, minerals, and vitamins using USDA FoodData Central ingredient records.
 - Added AJAX ingredient suggestions with 100 common pantry and fridge ingredients, including milk, flour, maple syrup, honey, and coconut sugar. Common local matches appear without waiting for USDA.
 - Tightened recipe generation so it follows the entered ingredients, applies salt and pepper only to savory recipes, and suggests approved cooking fats when needed.

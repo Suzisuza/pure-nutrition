@@ -7,7 +7,7 @@ This Terraform configuration deploys the Pure Nutrition Flask app on one Ubuntu 
 - One `t3.micro` EC2 instance with an encrypted 8 GB `gp3` root disk.
 - Nginx serves the app through HTTPS and proxies it to Gunicorn on localhost.
 - A dedicated IAM role reads API keys from Systems Manager Parameter Store. Keys are not stored in Git or Terraform state.
-- Recipe generation is locked to OpenRouter's `openrouter/free` router, which routes requests only to free models. Availability and rate limits can vary.
+- Recipe generation tries an ordered chain of three OpenRouter models explicitly marked `:free`; it never falls back to paid models. Free models can still be busy or rate-limited, and the app explains when the user should retry.
 - SSH is not opened to the internet.
 - A small VPC and public subnet are created for this app. No NAT Gateway or load balancer is created.
 
