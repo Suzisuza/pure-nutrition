@@ -19,19 +19,20 @@ Then open <http://127.0.0.1:5000>. Keep API keys out of Git. The app tries Gemin
 
 The recipe prompt uses only the ingredients entered by the user, with water available. Savory recipes include salt and pepper to taste when appropriate; sweet recipes must not include salt or pepper. If frying fat is needed but not listed, the recipe may suggest coconut oil, avocado oil, animal fat, or butter as optional choices.
 
-Each generated recipe includes estimated nutrition per serving. The app scales USDA FoodData Central values using the recipe's ingredient weights and serving count. The model's gram weights are estimates; unmeasured seasonings and optional cooking fats are excluded, and unmatched USDA foods are shown as incomplete rather than treated as zero. USDA nutrient lookup uses `USDA_API_KEY` when configured and otherwise falls back to the low-rate-limit `DEMO_KEY`.
+Each generated recipe includes estimated nutrition per serving, shown after the cooking steps. The app scales USDA FoodData Central values using the recipe's ingredient weights and serving count. The model's gram weights are estimates; unmeasured seasonings and optional cooking fats are excluded, and unmatched USDA foods are shown as incomplete rather than treated as zero. USDA nutrient lookup uses `USDA_API_KEY` when configured and otherwise falls back to the low-rate-limit `DEMO_KEY`.
 
 ## Web recipe search
 
 The built-in web search endpoint uses the OpenAI Responses API and requires a separately configured `OPENAI_API_KEY`. Without it, the page offers Google, Instagram and Facebook search links. API usage may incur charges according to the provider's account and plan.
 
 
-Ingredient suggestions contain 100 common local ingredients and query USDA FoodData Central only when there is no local match. Results are cached per query. The app defaults to USDA's rate-limited `DEMO_KEY` (30 requests per IP per hour and 50 per day); set `USDA_API_KEY` in the server environment to use your own key. White and brown sugar are excluded from suggestions, while coconut sugar is allowed.
+Ingredient suggestions contain 100 common local ingredients and query USDA FoodData Central only when there is no local match. Results are cached per query. The app defaults to USDA's shared `DEMO_KEY` (30 requests per IP per hour and 50 per day); request a free personal key from FoodData Central for the standard 1,000 requests per hour, then store it as the SecureString `/pure-nutrition/usda-api-key` in AWS Systems Manager Parameter Store. White and brown sugar are excluded from suggestions, while coconut sugar is allowed.
 
 ## Recent changes
 
 - Added a free Gemini model fallback chain, an optional OpenRouter `:free` chain, and a local recipe builder so recipe generation continues during provider outages. AWS retrieves the Gemini key from `/pure-nutrition/gemini-api-key`; the OpenRouter key is optional.
 - Added per-serving estimated calories, macros, minerals, and vitamins using USDA FoodData Central ingredient records.
+- Placed the nutrition panel after the recipe steps and added optional AWS retrieval of a personal free USDA API key to avoid the shared demo-key rate limit.
 - Added AJAX ingredient suggestions with 100 common pantry and fridge ingredients, including milk, flour, maple syrup, honey, and coconut sugar. Common local matches appear without waiting for USDA.
 - Tightened recipe generation so it follows the entered ingredients, applies salt and pepper only to savory recipes, and suggests approved cooking fats when needed.
 - Changed web search to provide Google, Instagram, and Facebook search links when built-in search is unavailable.

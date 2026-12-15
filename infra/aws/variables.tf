@@ -15,3 +15,9 @@ variable "openrouter_parameter_name" {
   type        = string
   default     = "/pure-nutrition/openrouter-api-key"
 }
+
+variable "usda_parameter_name" {
+  description = "Name of the optional encrypted USDA FoodData Central API key in Systems Manager Parameter Store."
+  type        = string
+  default     = "/pure-nutrition/usda-api-key"
+}

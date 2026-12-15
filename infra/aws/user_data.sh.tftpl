@@ -34,6 +34,9 @@ export GEMINI_API_KEY
 OPENROUTER_API_KEY=$(/usr/local/bin/aws ssm get-parameter --name "${openrouter_parameter_name}" --with-decryption --query 'Parameter.Value' --output text 2>/dev/null || true)
 if [ "$OPENROUTER_API_KEY" = "None" ]; then OPENROUTER_API_KEY=""; fi
 export OPENROUTER_API_KEY
+USDA_API_KEY=$(/usr/local/bin/aws ssm get-parameter --name "${usda_parameter_name}" --with-decryption --query 'Parameter.Value' --output text 2>/dev/null || true)
+if [ "$USDA_API_KEY" = "None" ]; then USDA_API_KEY=""; fi
+export USDA_API_KEY
 exec /opt/pure-nutrition/.venv/bin/gunicorn --workers 2 --bind 127.0.0.1:8000 --timeout 120 app:app
 APP_START
 chown root:www-data /usr/local/bin/pure-nutrition-start

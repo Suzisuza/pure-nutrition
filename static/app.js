@@ -46,9 +46,9 @@ function add(parent, tag, value) {
 }
 function showRecipe(parent, recipe) {
   add(parent,"p",recipe.items.join(" · "));
-  showNutrition(parent, recipe.nutrition);
   const list = add(parent,"ol","");
   recipe.steps.forEach(step => add(list,"li",step));
+  showNutrition(parent, recipe.nutrition);
 }
 function showNutrition(parent, nutrition) {
   const section = add(parent, "section", "");

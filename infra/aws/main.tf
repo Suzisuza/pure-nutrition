@@ -101,7 +101,7 @@ resource "aws_route_table_association" "public" {
 
 resource "aws_security_group" "web" {
   name        = "pure-nutrition-web"
-  description = "Allow public HTTP and HTTPS traffic to the recipe app"
+  description = "Allow public HTTP traffic to the recipe app"
   vpc_id      = aws_vpc.app.id
 
   ingress {
@@ -113,7 +113,6 @@ resource "aws_security_group" "web" {
   }
 
   ingress {
-    description = "HTTPS web traffic"
     from_port   = 443
     to_port     = 443
     protocol    = "tcp"
@@ -149,7 +148,7 @@ resource "aws_iam_role" "app" {
 }
 
 resource "aws_iam_role_policy" "read_gemini_key" {
-  name = "read-pure-nutrition-api-keys"
+  name = "read-pure-nutrition-gemini-key"
   role = aws_iam_role.app.id
 
   policy = jsonencode({
@@ -160,7 +159,8 @@ resource "aws_iam_role_policy" "read_gemini_key" {
         Action = ["ssm:GetParameter"]
         Resource = [
           "arn:${data.aws_partition.current.partition}:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.gemini_parameter_name}",
-          "arn:${data.aws_partition.current.partition}:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.openrouter_parameter_name}"
+          "arn:${data.aws_partition.current.partition}:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.openrouter_parameter_name}",
+          "arn:${data.aws_partition.current.partition}:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter${var.usda_parameter_name}"
         ]
       },
       {
@@ -196,11 +196,16 @@ resource "aws_instance" "app" {
   iam_instance_profile        = aws_iam_instance_profile.app.name
   associate_public_ip_address = true
   user_data = templatefile("${path.module}/user_data.sh.tftpl", {
-    aws_region              = var.aws_region
-    gemini_parameter_name   = var.gemini_parameter_name
+    aws_region                = var.aws_region
+    gemini_parameter_name     = var.gemini_parameter_name
     openrouter_parameter_name = var.openrouter_parameter_name
+    usda_parameter_name       = var.usda_parameter_name
   })
-  user_data_replace_on_change = true
+  user_data_replace_on_change = false
+
+  lifecycle {
+    ignore_changes = [ami]
+  }
 
   metadata_options {
     http_endpoint               = "enabled"
