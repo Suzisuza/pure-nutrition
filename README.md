@@ -1,6 +1,6 @@
 # Pure Nutrition
 
-Pure Nutrition is a small English-language recipe app. Enter ingredients you have, choose a taste, and ask Gemini for a practical recipe. Recipes can be saved to **My collection**, which stores them in the current browser using local storage.
+Pure Nutrition is a small English-language recipe app. Enter ingredients you have and ask its AI to create a practical recipe using only OpenRouter's free-model router. Recipes can be saved to **My collection**, which stores them in the current browser using local storage.
 
 ## Run locally on Windows
 
@@ -9,13 +9,15 @@ From the project folder in PowerShell:
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-$env:GEMINI_API_KEY = "your-gemini-api-key"
+$env:OPENROUTER_API_KEY = "your-openrouter-api-key"
 .\.venv\Scripts\python.exe -m flask --app app run
 ```
 
-Then open <http://127.0.0.1:5000>. Keep API keys out of Git. The app reads the Gemini key from `GEMINI_API_KEY`; `GEMINI_MODEL` can optionally select a different Gemini model.
+Then open <http://127.0.0.1:5000>. Keep API keys out of Git. The app uses `OPENROUTER_API_KEY` and is locked to OpenRouter's `openrouter/free` router, which routes requests only to free models. Free-model availability and rate limits can vary.
 
 The recipe prompt uses only the ingredients entered by the user, with water available. Savory recipes include salt and pepper to taste when appropriate; sweet recipes must not include salt or pepper. If frying fat is needed but not listed, the recipe may suggest coconut oil, avocado oil, animal fat, or butter as optional choices.
+
+Each generated recipe includes estimated nutrition per serving. The app scales USDA FoodData Central values using the recipe's ingredient weights and serving count. The model's gram weights are estimates; unmeasured seasonings and optional cooking fats are excluded, and unmatched USDA foods are shown as incomplete rather than treated as zero. USDA nutrient lookup uses `USDA_API_KEY` when configured and otherwise falls back to the low-rate-limit `DEMO_KEY`.
 
 ## Web recipe search
 
@@ -26,6 +28,8 @@ Ingredient suggestions contain 100 common local ingredients and query USDA FoodD
 
 ## Recent changes
 
+- Switched recipe generation to OpenRouter's `openrouter/free` router only. The app does not call Gemini or permit selecting a paid OpenRouter model. AWS retrieves the OpenRouter key from the encrypted `/pure-nutrition/openrouter-api-key` Parameter Store entry.
+- Added per-serving estimated calories, macros, minerals, and vitamins using USDA FoodData Central ingredient records.
 - Added AJAX ingredient suggestions with 100 common pantry and fridge ingredients, including milk, flour, maple syrup, honey, and coconut sugar. Common local matches appear without waiting for USDA.
 - Tightened recipe generation so it follows the entered ingredients, applies salt and pepper only to savory recipes, and suggests approved cooking fats when needed.
 - Changed web search to provide Google, Instagram, and Facebook search links when built-in search is unavailable.

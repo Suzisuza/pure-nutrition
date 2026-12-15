@@ -441,3 +441,55 @@ header .my-collection-button {
     color: #122c47;
     font-size: .9rem;
 }
+
+.nutrition-card {
+    margin: 18px 0;
+    padding: 16px;
+    border: 1px solid #c9daea;
+    border-radius: 16px;
+    background: #d3e6f7;
+    color: #122c47;
+}
+
+.nutrition-card h4 {
+    margin: 0 0 12px;
+    font-size: 1.15rem;
+}
+
+.nutrition-card h5 {
+    margin: 12px 0 6px;
+    font-size: .98rem;
+}
+
+.nutrition-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 7px;
+    margin: 0;
+}
+
+.nutrition-value {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 9px;
+    border-radius: 8px;
+    background: #f2f7fc;
+    font-size: .9rem;
+}
+
+.nutrition-value dt,
+.nutrition-value dd {
+    margin: 0;
+}
+
+.nutrition-value dd {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.nutrition-card small {
+    display: block;
+    margin-top: 9px;
+    font-size: .78rem;
+}

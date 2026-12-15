@@ -46,8 +46,39 @@ function add(parent, tag, value) {
 }
 function showRecipe(parent, recipe) {
   add(parent,"p",recipe.items.join(" · "));
+  showNutrition(parent, recipe.nutrition);
   const list = add(parent,"ol","");
   recipe.steps.forEach(step => add(list,"li",step));
+}
+function showNutrition(parent, nutrition) {
+  if (!nutrition) return;
+  const section = add(parent, "section", "");
+  section.className = "nutrition-card";
+  add(section, "h4", "Estimated nutrition per serving");
+  if (!nutrition.available) {
+    add(section, "p", "Nutrition estimates are temporarily unavailable.");
+    return;
+  }
+
+  for (const group of ["Energy", "Macros", "Minerals", "Vitamins"]) {
+    const nutrients = (nutrition.nutrients || []).filter(item => item.group === group);
+    if (!nutrients.length) continue;
+    add(section, "h5", group === "Energy" ? "Energy" : group);
+    const grid = add(section, "dl", "");
+    grid.className = "nutrition-grid";
+    for (const nutrient of nutrients) {
+      const entry = add(grid, "div", "");
+      entry.className = "nutrition-value";
+      add(entry, "dt", nutrient.label);
+      const value = nutrient.value === null ? "—" : `${nutrient.value} ${nutrient.unit}`;
+      add(entry, "dd", value);
+    }
+  }
+  if (nutrition.unmatched?.length) {
+    add(section, "p", `USDA data could not be matched for: ${nutrition.unmatched.join(", ")}. Values may be incomplete.`);
+  }
+  add(section, "small", nutrition.note || "Estimated values from USDA FoodData Central.");
+  add(section, "small", "Source: USDA FoodData Central.");
 }
 let collection = [];
 try {collection = JSON.parse(localStorage.getItem("recipe-project") || "[]");} catch {}

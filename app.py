@@ -1,6 +1,7 @@
 import json
 import os
 import re
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote_plus, urlsplit
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
@@ -43,6 +44,239 @@ INGREDIENT_SUGGESTIONS = sorted({
 
 
 SUGGESTION_CACHE = {}
+FDC_SEARCH_CACHE = {}
+FDC_DETAIL_CACHE = {}
+
+NUTRIENT_FIELDS = [
+    ("Calories", 1008, "kcal", "Energy"),
+    ("Protein", 1003, "g", "Macros"),
+    ("Total fat", 1004, "g", "Macros"),
+    ("Saturated fat", 1258, "g", "Macros"),
+    ("Trans fat", 1257, "g", "Macros"),
+    ("Carbohydrates", 1005, "g", "Macros"),
+    ("Fiber", 1079, "g", "Macros"),
+    ("Total sugars", 2000, "g", "Macros"),
+    ("Sodium", 1093, "mg", "Macros"),
+    ("Cholesterol", 1253, "mg", "Macros"),
+    ("Calcium", 1087, "mg", "Minerals"),
+    ("Iron", 1089, "mg", "Minerals"),
+    ("Magnesium", 1090, "mg", "Minerals"),
+    ("Phosphorus", 1091, "mg", "Minerals"),
+    ("Potassium", 1092, "mg", "Minerals"),
+    ("Zinc", 1095, "mg", "Minerals"),
+    ("Vitamin A", 1104, "µg", "Vitamins"),
+    ("Vitamin C", 1162, "mg", "Vitamins"),
+    ("Vitamin D", 1114, "µg", "Vitamins"),
+    ("Vitamin E", 1109, "mg", "Vitamins"),
+    ("Vitamin K", 1185, "µg", "Vitamins"),
+    ("Thiamin (B1)", 1165, "mg", "Vitamins"),
+    ("Riboflavin (B2)", 1166, "mg", "Vitamins"),
+    ("Niacin (B3)", 1167, "mg", "Vitamins"),
+    ("Vitamin B6", 1175, "mg", "Vitamins"),
+    ("Folate", 1177, "µg", "Vitamins"),
+    ("Vitamin B12", 1178, "µg", "Vitamins"),
+]
+
+
+def _parse_recipe(text, taste):
+    result = json.loads(text)
+    if not isinstance(result, dict) or not isinstance(result.get("name"), str):
+        raise ValueError("Invalid recipe response")
+    if not isinstance(result.get("steps"), list) or not result["steps"] or not all(
+        isinstance(step, str) and step.strip() for step in result["steps"]
+    ):
+        raise ValueError("Invalid recipe steps")
+
+    ingredients = result.get("ingredients")
+    if not isinstance(ingredients, list) or not ingredients or len(ingredients) > 12:
+        raise ValueError("Invalid recipe ingredients")
+    servings = result.get("servings", 1)
+    if isinstance(servings, bool) or not isinstance(servings, int) or not 1 <= servings <= 12:
+        raise ValueError("Invalid recipe serving count")
+
+    display_items = []
+    nutrition_ingredients = []
+    for ingredient in ingredients:
+        if not isinstance(ingredient, dict):
+            raise ValueError("Invalid recipe ingredient")
+        name = ingredient.get("name")
+        amount = ingredient.get("amount")
+        grams = ingredient.get("grams")
+        if not isinstance(name, str) or not name.strip() or len(name) > 80:
+            raise ValueError("Invalid ingredient name")
+        if not isinstance(amount, str) or not amount.strip() or len(amount) > 80:
+            raise ValueError("Invalid ingredient amount")
+        if grams is not None and (
+            isinstance(grams, bool)
+            or not isinstance(grams, (int, float))
+            or not 0 < grams <= 10000
+        ):
+            raise ValueError("Invalid ingredient weight")
+        item = f"{amount.strip()} {name.strip()}"
+        if grams is not None:
+            item += f" ({grams:g} g)"
+            nutrition_ingredients.append({"name": name.strip(), "grams": float(grams)})
+        display_items.append(item)
+    result["items"] = display_items
+    result["servings"] = servings
+    result["nutrition_ingredients"] = nutrition_ingredients
+
+    if taste == "Sweet":
+        recipe_text = " ".join([result["name"], *display_items, *result["steps"]])
+        if re.search(r"\b(salt|pepper)\b", recipe_text, flags=re.IGNORECASE):
+            raise ValueError("Sweet recipe included salt or pepper")
+    return result
+
+
+def _fdc_json(endpoint, payload=None):
+    api_key = os.getenv("USDA_API_KEY", "DEMO_KEY")
+    url = f"https://api.nal.usda.gov/fdc/v1/{endpoint}?api_key={quote_plus(api_key)}"
+    body = json.dumps(payload).encode() if payload is not None else None
+    headers = {"Content-Type": "application/json"} if body is not None else {}
+    api_request = Request(url, data=body, headers=headers)
+    with urlopen(api_request, timeout=4) as response:
+        return json.load(response)
+
+
+def _find_fdc_food(name):
+    normalized_name = name.casefold().strip()
+    if normalized_name in FDC_SEARCH_CACHE:
+        return FDC_SEARCH_CACHE[normalized_name]
+    try:
+        result = _fdc_json("foods/search", {
+            "query": name,
+            "pageSize": 5,
+            "dataType": ["Foundation", "SR Legacy", "Survey (FNDDS)"],
+        })
+        foods = result.get("foods", [])
+        selected = foods[0] if foods else None
+        food_id = selected.get("fdcId") if selected else None
+    except (HTTPError, URLError, TimeoutError, ValueError, KeyError, TypeError) as error:
+        app.logger.warning("USDA food lookup failed for a recipe ingredient: %s", error)
+        return None
+    FDC_SEARCH_CACHE[normalized_name] = food_id
+    return food_id
+
+
+def _food_nutrients(food):
+    nutrient_map = {}
+    for entry in food.get("foodNutrients", []):
+        nutrient = entry.get("nutrient") or {}
+        nutrient_id = nutrient.get("id", entry.get("nutrientId"))
+        amount = entry.get("amount", entry.get("value"))
+        if isinstance(nutrient_id, int) and isinstance(amount, (int, float)):
+            nutrient_map[nutrient_id] = float(amount)
+    return nutrient_map
+
+
+def _calculate_recipe_nutrition(recipe):
+    ingredients = recipe.get("nutrition_ingredients", [])
+    servings = recipe.get("servings", 1)
+    if not ingredients:
+        return {"available": False, "servings": servings, "unmatched": []}
+
+    searchable = [
+        ingredient for ingredient in ingredients
+        if ingredient["name"].casefold().strip() not in {"water", "ice"}
+    ]
+    unique_names = list(dict.fromkeys(item["name"] for item in searchable))
+    if not unique_names:
+        return {"available": False, "servings": servings, "unmatched": []}
+
+    with ThreadPoolExecutor(max_workers=min(6, len(unique_names))) as executor:
+        food_ids = list(executor.map(_find_fdc_food, unique_names))
+    matched_ids = list(dict.fromkeys(food_id for food_id in food_ids if food_id))
+    unmatched = [name for name, food_id in zip(unique_names, food_ids) if not food_id]
+
+    foods_by_id = {}
+    ids_to_fetch = [food_id for food_id in matched_ids if food_id not in FDC_DETAIL_CACHE]
+    if ids_to_fetch:
+        try:
+            foods = _fdc_json("foods", {"fdcIds": ids_to_fetch, "format": "full"})
+            for food in foods:
+                food_id = food.get("fdcId")
+                if food_id:
+                    FDC_DETAIL_CACHE[food_id] = _food_nutrients(food)
+        except (HTTPError, URLError, TimeoutError, ValueError, KeyError, TypeError) as error:
+            app.logger.warning("USDA nutrient lookup failed: %s", error)
+    for food_id in matched_ids:
+        foods_by_id[food_id] = FDC_DETAIL_CACHE.get(food_id)
+
+    matched_items = []
+    for name, food_id in zip(unique_names, food_ids):
+        if food_id and foods_by_id.get(food_id) is not None:
+            matched_items.append((name, food_id))
+        elif food_id:
+            unmatched.append(name)
+
+    nutrient_rows = []
+    for label, nutrient_id, unit, group in NUTRIENT_FIELDS:
+        total = 0.0
+        complete = bool(matched_items) and not unmatched
+        for item in searchable:
+            food_id = next((found_id for name, found_id in matched_items if name == item["name"]), None)
+            # Water contributes no meaningful amount of these nutrients.
+            if item["name"].casefold().strip() in {"water", "ice"}:
+                continue
+            nutrient_values = foods_by_id.get(food_id) if food_id else None
+            if nutrient_values is None or nutrient_id not in nutrient_values:
+                complete = False
+                continue
+            total += nutrient_values[nutrient_id] * item["grams"] / 100
+        nutrient_rows.append({
+            "label": label,
+            "value": round(total / servings, 1) if complete else None,
+            "unit": unit,
+            "group": group,
+        })
+
+    return {
+        "available": bool(matched_items),
+        "servings": servings,
+        "nutrients": nutrient_rows,
+        "unmatched": list(dict.fromkeys(unmatched)),
+        "source": "USDA FoodData Central",
+        "note": "Estimated per serving from ingredient weights. Unquantified salt or pepper and optional cooking fats are excluded.",
+    }
+
+
+def _generate_openrouter_recipe(prompt, taste):
+    key = os.getenv("OPENROUTER_API_KEY")
+    if not key:
+        return None
+
+    payload = {
+        # Keep the fallback on OpenRouter's zero-cost router. Do not allow an
+        # environment variable to silently switch this app to a paid model.
+        "model": "openrouter/free",
+        "messages": [{"role": "user", "content": prompt}],
+        "response_format": {"type": "json_object"},
+        "max_tokens": 900,
+        "temperature": 0.4,
+    }
+    api_request = Request(
+        "https://openrouter.ai/api/v1/chat/completions",
+        data=json.dumps(payload).encode(),
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+    )
+    try:
+        with urlopen(api_request, timeout=60) as response:
+            content = json.load(response)["choices"][0]["message"]["content"]
+        if isinstance(content, list):
+            content = "".join(
+                part.get("text", "") for part in content if isinstance(part, dict)
+            )
+        if not isinstance(content, str):
+            raise ValueError("Invalid OpenRouter recipe response")
+        recipe_result = _parse_recipe(content, taste)
+        app.logger.info("Recipe generated by OpenRouter Free")
+        return recipe_result
+    except HTTPError as error:
+        detail = error.read().decode("utf-8", errors="replace")[:1000]
+        app.logger.error("OpenRouter fallback returned HTTP %s: %s", error.code, detail)
+    except (URLError, TimeoutError, ValueError, IndexError, KeyError, TypeError) as error:
+        app.logger.error("OpenRouter fallback failed: %s", error)
+    return None
 
 
 @app.get("/ingredients/suggest")
@@ -119,54 +353,22 @@ def recipe():
     taste = data.get("taste")
     if taste not in ("Sweet", "Savory", "Surprise me"):
         return {"error": "Invalid preference"}, 400
-    key = os.getenv("GEMINI_API_KEY")
-    if not key:
-        return {"recipe": None}
     prompt = (
         "Write one practical recipe in English using only the ingredients the user listed. Do not introduce any other food ingredients. "
         "Water is always available and may be used. For savory recipes only, include salt and black pepper to taste unless the user listed either one. Never include or suggest salt or pepper anywhere in a sweet recipe, even as optional seasoning. For Surprise me, follow the taste of the recipe you create: add salt and pepper only if it is savory. "
         "For savory recipes, if the recipe genuinely needs a specific larger amount of salt, state that amount in the recipe instructions and do not add a separate to-taste amount. "
         "Do not add spices, herbs, oil, sauces, broth, garnish, sweeteners, or other ingredients unless the user listed them. "
         "If a cooking fat is necessary for frying and the user did not list one, do not add it as a required ingredient. Instead, add this optional note in English: For a healthy option, I suggest using coconut oil, avocado oil, animal fat, or butter. "
-        "Keep every instruction consistent with the ingredient list. Use the requested taste. Return JSON only with name, items, and steps. "
-        "List only user-provided ingredients, water, and salt and pepper when allowed by the savory/sweet rules above; put an optional cooking-fat suggestion in a step. Keep items to 8 or fewer and steps to 5 or fewer. "
+        "Keep every instruction consistent with the ingredient list. Use the requested taste. Return JSON only with name, servings, ingredients, and steps. "
+        "Set servings to an integer from 1 to 6. Ingredients must be an array of objects with name (a simple generic food name suitable for USDA FoodData Central search), amount (a readable quantity such as '1/2 cup' or '2 large'), and grams (the estimated edible weight in grams for the whole recipe as a number). "
+        "Use grams:null only for unmeasured 'to taste' seasonings. Include only user-provided ingredients, water, and salt and pepper when allowed by the savory/sweet rules above. Do not include an optional cooking-fat suggestion in the ingredients array; put it only in a step. Keep ingredients to 10 or fewer and steps to 5 or fewer. "
         + json.dumps({"ingredients": ingredients.strip(), "taste": taste})
     )
-    payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "responseMimeType": "application/json",
-            "maxOutputTokens": 450,
-            "temperature": 0.4,
-        },
-    }
-    api_request = Request(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{os.getenv('GEMINI_MODEL', 'gemini-3.1-flash-lite')}:generateContent",
-        data=json.dumps(payload).encode(),
-        headers={"x-goog-api-key": key, "Content-Type": "application/json"},
-    )
-    try:
-        with urlopen(api_request, timeout=90) as response:
-            candidates = json.load(response)["candidates"]
-        result = json.loads(candidates[0]["content"]["parts"][0]["text"])
-        if not isinstance(result.get("name"), str) or not all(
-            isinstance(result.get(field), list)
-            and result[field]
-            and all(isinstance(value, str) for value in result[field])
-            for field in ("items", "steps")
-        ):
-            raise ValueError("Invalid recipe")
-        if taste == "Sweet":
-            recipe_text = " ".join([result["name"], *result["items"], *result["steps"]])
-            if re.search(r"\b(salt|pepper)\b", recipe_text, flags=re.IGNORECASE):
-                raise ValueError("Sweet recipe included salt or pepper")
-    except HTTPError as error:
-        app.logger.error("Gemini API returned HTTP %s: %s", error.code, error.read().decode("utf-8", errors="replace"))
-        return {"error": "Recipe service unavailable"}, 502
-    except (URLError, TimeoutError, ValueError, IndexError, KeyError, TypeError) as error:
-        app.logger.error("Gemini recipe request failed: %s", error)
-        return {"error": "Recipe service unavailable"}, 502
-    return {"recipe": result}
+    result = _generate_openrouter_recipe(prompt, taste)
+    if result:
+        result["nutrition"] = _calculate_recipe_nutrition(result)
+        return {"recipe": result, "provider": "OpenRouter Free"}
+    return {"error": "Free recipe service unavailable"}, 502
 
 @app.post("/recipe/search")
 def search_recipes():
