@@ -158,11 +158,27 @@ def _find_fdc_food(name):
     try:
         result = _fdc_json("foods/search", {
             "query": name,
-            "pageSize": 5,
+            "pageSize": 10,
             "dataType": ["Foundation", "SR Legacy", "Survey (FNDDS)"],
         })
         foods = result.get("foods", [])
-        selected = foods[0] if foods else None
+        target_ids = {nutrient_id for _, nutrient_id, _, _ in NUTRIENT_FIELDS}
+
+        def candidate_score(candidate):
+            nutrient_ids = {
+                entry.get("nutrientId", (entry.get("nutrient") or {}).get("id"))
+                for entry in candidate.get("foodNutrients", [])
+            }
+            return len(nutrient_ids & target_ids)
+
+        # USDA often ranks a partial Foundation record first. Prefer a highly
+        # relevant result with broader nutrient coverage, while keeping search
+        # order important enough to avoid drifting to similarly named foods.
+        selected = max(
+            enumerate(foods),
+            key=lambda item: candidate_score(item[1]) * 2 - item[0] * 3,
+            default=(0, None),
+        )[1]
         food_id = selected.get("fdcId") if selected else None
     except (HTTPError, URLError, TimeoutError, ValueError, KeyError, TypeError) as error:
         app.logger.warning("USDA food lookup failed for a recipe ingredient: %s", error)
