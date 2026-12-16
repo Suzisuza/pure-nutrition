@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote_plus, urlsplit
 from urllib.request import Request, urlopen
@@ -51,6 +52,7 @@ INGREDIENT_SUGGESTIONS = sorted({
 SUGGESTION_CACHE = {}
 FDC_SEARCH_CACHE = {}
 FDC_DETAIL_CACHE = {}
+PROTEIN_RECIPE_NUTRITION_CACHE = {"created": 0.0, "recipes": None, "ttl": 30}
 
 NUTRIENT_FIELDS = [
     ("Calories", 1008, "kcal", "Energy"),
@@ -81,6 +83,52 @@ NUTRIENT_FIELDS = [
     ("Folate", 1177, "µg", "Vitamins"),
     ("Vitamin B12", 1178, "µg", "Vitamins"),
 ]
+
+PROTEIN_RECIPE_NUTRITION_INPUTS = {
+    "greek-yogurt-berry-bowl": {
+        "servings": 1,
+        "nutrition_ingredients": [
+            {"name": "Greek yogurt", "grams": 150},
+            {"name": "Blueberries", "grams": 50},
+            {"name": "Raspberries", "grams": 50},
+            {"name": "Oats", "grams": 15},
+            {"name": "Chia seeds", "grams": 5},
+            {"name": "Almonds", "grams": 10},
+        ],
+    },
+    "cottage-cheese-banana-pancakes": {
+        "servings": 1,
+        "nutrition_ingredients": [
+            {"name": "Cottage cheese", "grams": 100},
+            {"name": "Eggs", "grams": 100},
+            {"name": "Oats", "grams": 40},
+            {"name": "Banana", "grams": 100},
+        ],
+    },
+    "chicken-quinoa-avocado-bowl": {
+        "servings": 1,
+        "nutrition_ingredients": [
+            {"name": "Chicken breast, raw", "grams": 150},
+            {"name": "Quinoa, dry", "grams": 60},
+            {"name": "Avocado", "grams": 70},
+            {"name": "Cucumber", "grams": 80},
+            {"name": "Cherry tomatoes", "grams": 80},
+            {"name": "Spinach", "grams": 30},
+            {"name": "Feta cheese", "grams": 20},
+            {"name": "Lemon juice", "grams": 15},
+        ],
+    },
+    "steak-and-egg-power-bowl": {
+        "servings": 1,
+        "nutrition_ingredients": [
+            {"name": "Beef steak, raw", "grams": 150},
+            {"name": "Eggs", "grams": 50},
+            {"name": "Cottage cheese", "grams": 50},
+            {"name": "Avocado", "grams": 70},
+            {"name": "Spinach", "grams": 30},
+        ],
+    },
+}
 
 # All entries are explicitly zero-priced OpenRouter variants. Keep the IDs
 # current with OpenRouter's free-model catalog; every model supports JSON mode.
@@ -272,6 +320,23 @@ def _calculate_recipe_nutrition(recipe):
         "source": "USDA FoodData Central",
         "note": "Estimated per serving from ingredient weights. Unquantified salt or pepper and optional cooking fats are excluded.",
     }
+
+
+@app.get("/protein-recipes/nutrition")
+def protein_recipe_nutrition():
+    now = time.monotonic()
+    cache_age = now - PROTEIN_RECIPE_NUTRITION_CACHE["created"]
+    if (
+        PROTEIN_RECIPE_NUTRITION_CACHE["recipes"] is None
+        or cache_age >= PROTEIN_RECIPE_NUTRITION_CACHE["ttl"]
+    ):
+        recipes = {
+            recipe_id: _calculate_recipe_nutrition(recipe)
+            for recipe_id, recipe in PROTEIN_RECIPE_NUTRITION_INPUTS.items()
+        }
+        cache_ttl = 600 if any(recipe.get("available") for recipe in recipes.values()) else 30
+        PROTEIN_RECIPE_NUTRITION_CACHE.update({"created": now, "recipes": recipes, "ttl": cache_ttl})
+    return {"recipes": PROTEIN_RECIPE_NUTRITION_CACHE["recipes"]}
 
 
 def _generate_openrouter_recipe(prompt, taste):

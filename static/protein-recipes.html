@@ -31,7 +31,7 @@
         <main>
             <section class="protein-page">
                 <h1>High-Protein Recipes</h1>
-                <p class="protein-intro">A collection of sweet and savory ideas made with protein-rich ingredients. Choose a recipe to see how to make it, or send its ingredients to the recipe creator.</p>
+                <p class="protein-intro">A collection of sweet and savory ideas made with protein-rich ingredients. Open a recipe to see measured ingredients, method and estimated nutrition per serving.</p>
                 <nav class="recipe-filter" aria-label="Jump to recipe category">
                     <a href="#sweet-recipes">Sweet recipes</a>
                     <a href="#savory-recipes">Savory recipes</a>
@@ -40,39 +40,47 @@
                 <section id="sweet-recipes" class="recipe-section">
                     <h2>Sweet recipes</h2>
                     <div class="protein-grid">
-                        <article class="protein-card">
-                            <img src="greek-yogurt-berry-bowl.png" alt="Greek yogurt bowl topped with berries, oats, almonds and chia seeds" width="1024" height="1024">
+                        <article class="protein-card" data-recipe="greek-yogurt-berry-bowl">
+                            <img src="greek-yogurt-berry-bowl.jpg" alt="Greek yogurt bowl topped with berries, oats, almonds and chia seeds" width="900" height="506">
                             <div class="protein-card-content">
                                 <h3>Greek Yogurt Berry Bowl</h3>
-                                <p>Greek yogurt, berries, oats, chia seeds and almonds. Naturally sweet from fruit, with optional dates, honey, maple syrup or coconut sugar.</p>
+                                <p>Greek yogurt, berries, oats, chia seeds and almonds. Naturally sweet from fruit, with one optional natural sweetener.</p>
+                                <p class="recipe-ingredients"><strong>Ingredients (1 serving):</strong> 150 g plain Greek yogurt, 50 g blueberries, 50 g raspberries, 15 g rolled oats, 1 tsp chia seeds (5 g), 10 g almonds. Choose one optional sweetener: 1 chopped date (about 7 g), 1 tsp honey (7 g), 1 tsp maple syrup (7 g) or 1 tsp coconut sugar (4 g).</p>
                                 <details>
-                                    <summary>Ingredients and method</summary>
-                                    <p><strong>Ingredients:</strong> Greek yogurt, blueberries, raspberries, oats, chia seeds, almonds. Optional: chopped dates, honey, maple syrup or coconut sugar.</p>
+                                    <summary>How to make it</summary>
                                     <ol>
                                         <li>Spoon the Greek yogurt into a bowl.</li>
-                                        <li>Add the berries, oats, chia seeds and almonds.</li>
-                                        <li>For extra sweetness, add chopped dates or a small drizzle of honey or maple syrup, or a little coconut sugar.</li>
+                                        <li>Add the measured berries, oats, chia seeds and almonds.</li>
+                                        <li>If desired, add one of the listed natural sweeteners. The fruit also sweetens the bowl naturally.</li>
                                     </ol>
                                 </details>
-                                <a class="use-ingredients" href="/?ingredients=Greek%20yogurt%2C%20Blueberries%2C%20Raspberries%2C%20Oats%2C%20Chia%20seeds%2C%20Almonds&amp;taste=Sweet">Use these ingredients</a>
+                                <p class="protein-highlight">Protein per serving: <strong data-protein>Loading USDA estimate…</strong></p>
+                                <details class="nutrition-details" open>
+                                    <summary>Full nutrition per serving</summary>
+                                    <div class="nutrition-results" data-nutrition-results aria-live="polite">Loading USDA nutrient estimates…</div>
+                                </details>
                             </div>
                         </article>
-                        <article class="protein-card">
-                            <img src="cottage-cheese-pancakes.png" alt="Cottage cheese pancakes served with fresh strawberries" width="1024" height="1024">
+                        <article class="protein-card" data-recipe="cottage-cheese-banana-pancakes">
+                            <img src="cottage-cheese-pancakes.jpg" alt="Cottage cheese pancakes served with fresh strawberries" width="900" height="506">
                             <div class="protein-card-content">
                                 <h3>Cottage Cheese Banana Pancakes</h3>
                                 <p>Cottage cheese, eggs, oats and ripe banana make a naturally sweet pancake batter.</p>
+                                <p class="recipe-ingredients"><strong>Ingredients (1 serving, about 4 small pancakes):</strong> 100 g cottage cheese, 2 large eggs (about 100 g without shells), 40 g rolled oats, 1 small ripe banana (about 100 g peeled), 1 tsp avocado oil, coconut oil, animal fat or butter for the pan. Optional topping: 1 chopped date (about 7 g), 1 tsp honey (7 g), 1 tsp maple syrup (7 g) or 1 tsp coconut sugar (4 g).</p>
                                 <details>
-                                    <summary>Ingredients and method</summary>
-                                    <p><strong>Ingredients:</strong> Cottage cheese, eggs, oats, ripe banana. Optional topping: chopped dates, honey, maple syrup or coconut sugar.</p>
+                                    <summary>How to make it</summary>
                                     <ol>
-                                        <li>Mash the banana and mix it with the cottage cheese and eggs.</li>
-                                        <li>Stir in the oats and let the batter stand for a few minutes.</li>
-                                        <li>Cook small pancakes in a lightly greased pan over medium heat, turning once set.</li>
-                                        <li>Serve with fruit; add dates or a little honey, maple syrup or coconut sugar if desired.</li>
+                                        <li>Mash the banana, then mix it with the cottage cheese and eggs.</li>
+                                        <li>Stir in the oats and let the batter stand for 5 minutes.</li>
+                                        <li>Warm the pan over medium heat and add the measured cooking fat. Cook four small pancakes for 2–3 minutes per side, until set and golden.</li>
+                                        <li>Serve with fruit. If desired, choose one of the listed natural sweeteners.</li>
                                     </ol>
                                 </details>
-                                <a class="use-ingredients" href="/?ingredients=Cottage%20cheese%2C%20Eggs%2C%20Oats%2C%20Banana&amp;taste=Sweet">Use these ingredients</a>
+                                <p class="protein-highlight">Protein per serving: <strong data-protein>Loading USDA estimate…</strong></p>
+                                <details class="nutrition-details" open>
+                                    <summary>Full nutrition per serving</summary>
+                                    <div class="nutrition-results" data-nutrition-results aria-live="polite">Loading USDA nutrient estimates…</div>
+                                </details>
                             </div>
                         </article>
                     </div>
@@ -81,46 +89,55 @@
                 <section id="savory-recipes" class="recipe-section">
                     <h2>Savory recipes</h2>
                     <div class="protein-grid">
-                        <article class="protein-card">
-                            <img src="chicken-quinoa-bowl.png" alt="Grilled chicken quinoa bowl with avocado, cucumber, tomatoes and spinach" width="1024" height="1024">
+                        <article class="protein-card" data-recipe="chicken-quinoa-avocado-bowl">
+                            <img src="chicken-quinoa-bowl.jpg" alt="Grilled chicken quinoa bowl with avocado, cucumber, tomatoes and spinach" width="900" height="506">
                             <div class="protein-card-content">
                                 <h3>Chicken Quinoa Avocado Bowl</h3>
                                 <p>Chicken, quinoa, avocado and fresh vegetables in a filling bowl.</p>
+                                <p class="recipe-ingredients"><strong>Ingredients (1 serving):</strong> 150 g raw chicken breast, 60 g dry quinoa, 70 g avocado (about ½ medium), 80 g cucumber, 80 g cherry tomatoes, 30 g baby spinach, 20 g feta, 1 tbsp lemon juice (15 g), salt and black pepper to taste, 1 tsp avocado oil for cooking.</p>
                                 <details>
-                                    <summary>Ingredients and method</summary>
-                                    <p><strong>Ingredients:</strong> Chicken, quinoa, avocado, cucumber, cherry tomatoes, spinach, lemon, feta, salt and black pepper.</p>
+                                    <summary>How to make it</summary>
                                     <ol>
-                                        <li>Cook the quinoa according to its package instructions.</li>
-                                        <li>Season the chicken with salt and black pepper, then cook it through in a pan or grill.</li>
-                                        <li>Arrange the quinoa, sliced chicken, avocado, cucumber, tomatoes and spinach in a bowl.</li>
-                                        <li>Finish with lemon juice and feta.</li>
+                                        <li>Rinse the quinoa and cook it in 120 ml water for about 15 minutes, until tender.</li>
+                                        <li>Season the chicken with salt and black pepper to taste. Heat the avocado oil in a pan and cook the chicken through; rest it briefly, then slice.</li>
+                                        <li>Arrange the quinoa, chicken, avocado, cucumber, tomatoes and spinach in a bowl.</li>
+                                        <li>Finish with lemon juice and crumbled feta.</li>
                                     </ol>
                                 </details>
-                                <a class="use-ingredients" href="/?ingredients=Chicken%2C%20Quinoa%2C%20Avocado%2C%20Cucumber%2C%20Tomatoes%2C%20Spinach%2C%20Lemon%2C%20Feta&amp;taste=Savory">Use these ingredients</a>
+                                <p class="protein-highlight">Protein per serving: <strong data-protein>Loading USDA estimate…</strong></p>
+                                <details class="nutrition-details" open>
+                                    <summary>Full nutrition per serving</summary>
+                                    <div class="nutrition-results" data-nutrition-results aria-live="polite">Loading USDA nutrient estimates…</div>
+                                </details>
                             </div>
                         </article>
-                        <article class="protein-card">
-                            <img src="steak-bowl-sketch.png" alt="Steak, egg, avocado and greens in a protein bowl" width="1536" height="1024">
+                        <article class="protein-card" data-recipe="steak-and-egg-power-bowl">
+                            <img src="steak-bowl-recipe.jpg" alt="Steak, egg, avocado and greens in a protein bowl" width="900" height="506">
                             <div class="protein-card-content">
                                 <h3>Steak and Egg Power Bowl</h3>
                                 <p>Steak, egg, cottage cheese, avocado and spinach for a savory protein-rich meal.</p>
+                                <p class="recipe-ingredients"><strong>Ingredients (1 serving):</strong> 150 g raw steak, 1 large egg (about 50 g without shell), 50 g cottage cheese, 70 g avocado (about ½ medium), 30 g baby spinach, salt and black pepper to taste, 1 tsp avocado oil, coconut oil, animal fat or butter for the pan.</p>
                                 <details>
-                                    <summary>Ingredients and method</summary>
-                                    <p><strong>Ingredients:</strong> Steak, egg, cottage cheese, avocado, spinach, salt and black pepper. Suggested cooking fats: avocado oil, coconut oil, animal fat or butter.</p>
+                                    <summary>How to make it</summary>
                                     <ol>
                                         <li>Season the steak with salt and black pepper.</li>
-                                        <li>Heat a pan with your chosen cooking fat and cook the steak to your preferred doneness; rest it before slicing.</li>
-                                        <li>Cook the egg in the pan.</li>
+                                        <li>Heat the chosen cooking fat in a pan. Cook the steak to your preferred doneness, then rest it for 5 minutes before slicing.</li>
+                                        <li>Cook the egg in the same pan.</li>
                                         <li>Serve with cottage cheese, sliced avocado and spinach.</li>
                                     </ol>
                                 </details>
-                                <a class="use-ingredients" href="/?ingredients=Steak%2C%20Eggs%2C%20Cottage%20cheese%2C%20Avocado%2C%20Spinach&amp;taste=Savory">Use these ingredients</a>
+                                <p class="protein-highlight">Protein per serving: <strong data-protein>Loading USDA estimate…</strong></p>
+                                <details class="nutrition-details" open>
+                                    <summary>Full nutrition per serving</summary>
+                                    <div class="nutrition-results" data-nutrition-results aria-live="polite">Loading USDA nutrient estimates…</div>
+                                </details>
                             </div>
                         </article>
                     </div>
                 </section>
-                <p><small>These are recipe ideas, not nutrition labels. For estimated nutrition based on ingredient weights, use the recipe creator.</small></p>
+                <p class="nutrition-disclaimer"><small>Nutrition is estimated per serving from the measured base ingredients using USDA FoodData Central. Optional sweeteners and cooking fats are not included. A dash means USDA did not provide enough data for a reliable estimate.</small></p>
             </section>
         </main>
+        <script src="protein-recipes.js?v=usda-nutrition-20261216"></script>
     </body>
 </html>

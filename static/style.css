@@ -496,7 +496,8 @@ header .my-collection-button {
 .protein-card > img {
     display: block;
     width: 100%;
-    aspect-ratio: 4 / 3;
+    height: 150px;
+    aspect-ratio: auto;
     object-fit: cover;
 }
 
@@ -514,6 +515,10 @@ header .my-collection-button {
     margin: 8px 0;
 }
 
+.recipe-ingredients {
+    font-size: .9rem;
+}
+
 .protein-card details {
     border-color: #c9daea;
 }
@@ -526,15 +531,62 @@ header .my-collection-button {
     margin-top: 6px;
 }
 
-.use-ingredients {
-    display: inline-flex;
-    margin-top: 12px;
-    padding: 9px 14px;
-    border-radius: 999px;
-    background: #122c47;
-    color: #fff;
+.protein-highlight {
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: #d3e6f7;
+}
+
+.nutrition-details {
+    padding: 10px 12px;
+    border: 1px solid #c9daea;
+    border-radius: 12px;
+    background: #e2edf7;
+}
+
+.nutrition-details summary {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.nutrition-results h4 {
+    margin: 14px 0 7px;
+    font-size: .95rem;
+}
+
+.protein-nutrient-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+    gap: 6px;
+    margin: 0;
+}
+
+.protein-nutrient {
+    min-width: 0;
+    padding: 7px 8px;
+    border-radius: 8px;
+    background: #f2f7fc;
+    font-size: .8rem;
+    overflow-wrap: anywhere;
+}
+
+.protein-nutrient dt {
+    font-weight: 500;
+}
+
+.protein-nutrient dd {
+    margin: 2px 0 0;
     font-weight: 700;
-    text-decoration: none;
+}
+
+.nutrition-results > small {
+    display: block;
+    margin-top: 10px;
+}
+
+.nutrition-disclaimer {
+    margin-top: 20px;
 }
 
 @media (max-width: 550px) {
