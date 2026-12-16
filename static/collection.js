@@ -6,17 +6,26 @@ function add(parent, tag, value) {
 }
 
 function showRecipe(parent, recipe) {
-    add(parent, "p", recipe.items.join(" · "));
-    showNutrition(parent, recipe.nutrition);
+    add(parent, "h4", "Ingredients");
+    const ingredients = add(parent, "ul", "");
+    ingredients.className = "recipe-ingredient-list";
+    formatIngredients(recipe.items).forEach(item => {
+        add(ingredients, "li", item.text);
+    });
     const steps = add(parent, "ol", "");
     recipe.steps.forEach(step => add(steps, "li", step));
+    showNutrition(parent, recipe.nutrition);
+}
+
+function formatIngredients(items) {
+    return items.filter(item => !/\bsalt\b|\bblack pepper\b|\bpepper\b.*\bto taste\b|\bto taste\b.*\bpepper\b/i.test(item)).map(text => ({text}));
 }
 
 function showNutrition(parent, nutrition) {
     if (!nutrition) return;
-    const section = add(parent, "section", "");
+    const section = add(parent, "details", "");
     section.className = "nutrition-card";
-    add(section, "h4", "Estimated nutrition per serving");
+    add(section, "summary", "Estimated nutrition per serving");
     if (!nutrition.available) {
         add(section, "p", "Nutrition estimates are temporarily unavailable.");
         return;

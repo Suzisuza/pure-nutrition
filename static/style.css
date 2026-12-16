@@ -19,10 +19,14 @@ main {
 }
 
 header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
     display: flex;
     align-items: center;
     justify-content: space-between;
     border-bottom: 1px solid #c9daea;
+    background: lightblue;
 }
 
 a {
@@ -335,6 +339,27 @@ summary {
     background: #d3e6f7;
 }
 
+.brand-home-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.header-home-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 8px 16px;
+    border: 1px solid #c9daea;
+    border-radius: 999px;
+    background: #122c47;
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
 .brand-icon {
     width: 42px;
     height: 42px;
@@ -519,6 +544,20 @@ header .my-collection-button {
     font-size: .9rem;
 }
 
+.recipe-ingredients h4 {
+    margin: 10px 0 4px;
+    font-size: 1rem;
+}
+
+.recipe-ingredient-list {
+    margin: 4px 0 14px;
+    padding-left: 1.25rem;
+}
+
+.recipe-ingredient-list li + li {
+    margin-top: 3px;
+}
+
 .protein-card details {
     border-color: #c9daea;
 }
@@ -595,6 +634,15 @@ header .my-collection-button {
         gap: 8px;
     }
 
+    .brand-home-group {
+        gap: 6px;
+    }
+
+    .header-home-button {
+        padding: 7px 12px;
+        font-size: .82rem;
+    }
+
     .site-nav {
         gap: 5px;
         flex-wrap: wrap;
@@ -647,9 +695,15 @@ header .my-collection-button {
     color: #122c47;
 }
 
-.nutrition-card h4 {
-    margin: 0 0 12px;
+.nutrition-card > summary {
+    margin: 0;
+    cursor: pointer;
+    font-weight: 700;
     font-size: 1.05rem;
+}
+
+.nutrition-card[open] > summary {
+    margin-bottom: 12px;
 }
 
 .nutrition-card h5 {

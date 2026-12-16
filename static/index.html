@@ -7,10 +7,11 @@
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap">
-        <link rel="stylesheet" href="style.css?v=protein-page-20261216">
+        <link rel="stylesheet" href="style.css?v=seasoning-line-20261216">
     </head>
     <body>
         <header>
+            <div class="brand-home-group">
             <a class="brand" href="/" aria-label="Pure Nutrition home">
                 <svg class="brand-icon" viewBox="0 0 64 64" role="img" aria-label="Lotus bowl">
                     <path d="M32 27C23 17 26 8 32 2c6 6 9 15 0 25Z" fill="#8fc8f5"/>
@@ -21,6 +22,8 @@
                 </svg>
                 <span>Pure Nutrition</span>
             </a>
+            <a class="header-home-button" href="/">Home</a>
+            </div>
             <nav class="site-nav" aria-label="Main navigation">
                 <a class="nav-pill" href="/protein-recipes">Protein Recipes</a>
                 <a class="my-collection-button" href="/collection">My collection</a>
@@ -92,9 +95,9 @@
                     </div>
                     <fieldset>
                         <legend>What are you craving?</legend>
-                        <label><input type="radio" name="taste" value="Sweet"> Sweet</label>
-                        <label><input type="radio" name="taste" value="Savory"> Savory</label>
                         <label><input type="radio" name="taste" value="Surprise me" checked> Surprise me</label>
+                        <label><input type="radio" name="taste" value="Savory"> Savory</label>
+                        <label><input type="radio" name="taste" value="Sweet"> Sweet</label>
                     </fieldset>
                     <div class="recipe-actions">
                         <button id="generate-recipe" type="submit">Create a recipe</button>
@@ -104,6 +107,6 @@
                 <article id="result" aria-live="polite"></article>
             </section>
         </main>
-        <script src="app.js?v=protein-recipe-prefill-20261216"></script>
+        <script src="app.js?v=seasoning-in-method-20261216"></script>
     </body>
 </html>

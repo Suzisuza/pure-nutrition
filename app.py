@@ -142,6 +142,7 @@ GEMINI_FREE_MODELS = [
     "gemini-3.6-flash",
     "gemini-3.8-flash",
 ]
+COOKING_FAT_OPTIONS_LINE = "For a healthy choice choose avocado oil, coconut oil, butter or animal fat for the pan (1-2 tsp)"
 
 
 def _parse_recipe(text, taste):
@@ -159,6 +160,9 @@ def _parse_recipe(text, taste):
     servings = result.get("servings", 1)
     if isinstance(servings, bool) or not isinstance(servings, int) or not 1 <= servings <= 12:
         raise ValueError("Invalid recipe serving count")
+    is_sweet_recipe = taste == "Sweet" or (
+        taste == "Surprise me" and _looks_like_sweet_recipe(result)
+    )
 
     display_items = []
     nutrition_ingredients = []
@@ -179,19 +183,112 @@ def _parse_recipe(text, taste):
         ):
             raise ValueError("Invalid ingredient weight")
         item = f"{amount.strip()} {name.strip()}"
+        is_seasoning = re.search(
+            r"\bsalt\b|\bblack pepper\b|\bpepper\b.*\bto taste\b|\bto taste\b.*\bpepper\b",
+            name,
+            flags=re.IGNORECASE,
+        )
+        if is_sweet_recipe and re.search(r"\bpepper\b", name, flags=re.IGNORECASE):
+            is_seasoning = True
+        is_fat_options = bool(re.search(r"cooking fat.*pan|healthy choice choose", name, flags=re.IGNORECASE))
         if grams is not None:
             item += f" ({grams:g} g)"
-            nutrition_ingredients.append({"name": name.strip(), "grams": float(grams)})
-        display_items.append(item)
+            if not is_seasoning and not is_fat_options:
+                nutrition_ingredients.append({"name": name.strip(), "grams": float(grams)})
+        if is_fat_options:
+            if COOKING_FAT_OPTIONS_LINE not in display_items:
+                display_items.append(COOKING_FAT_OPTIONS_LINE)
+        elif not is_seasoning:
+            display_items.append(item)
     result["items"] = display_items
     result["servings"] = servings
     result["nutrition_ingredients"] = nutrition_ingredients
 
-    if taste == "Sweet":
-        recipe_text = " ".join([result["name"], *display_items, *result["steps"]])
-        if re.search(r"\b(salt|pepper)\b", recipe_text, flags=re.IGNORECASE):
-            raise ValueError("Sweet recipe included salt or pepper")
+    result["steps"] = [_simplify_cooking_safety_language(step) for step in result["steps"]]
+
+    if is_sweet_recipe:
+        result["steps"] = [
+            cleaned
+            for step in result["steps"]
+            if (cleaned := _remove_sweet_seasoning(step))
+        ]
+        if not result["steps"]:
+            raise ValueError("Sweet recipe contained only seasoning instructions")
+    else:
+        result["steps"] = [
+            re.sub(r"\s+unless they were already listed", "", step, flags=re.IGNORECASE)
+            .replace("black pepper", "pepper")
+            .replace("Black pepper", "pepper")
+            for step in result["steps"]
+        ]
+        method = " ".join(result["steps"])
+        if not re.search(r"\bseason\w*\b.*\bsalt\b.*\bpepper\b", method, flags=re.IGNORECASE):
+            seasoning_step = "Season with salt and pepper to taste."
+            if len(result["steps"]) < 5:
+                result["steps"].append(seasoning_step)
+            else:
+                result["steps"][-1] = result["steps"][-1].rstrip(" .") + ". " + seasoning_step
+
+    has_pan_cooking = any(
+        re.search(r"\b(pan|skillet|fry|frying|fried|saute|sauté)\b", step, flags=re.IGNORECASE)
+        for step in result["steps"]
+    )
+    has_fat_options = any(item == COOKING_FAT_OPTIONS_LINE for item in display_items)
+    if has_pan_cooking and not has_fat_options:
+        display_items.append(COOKING_FAT_OPTIONS_LINE)
+
     return result
+
+
+def _looks_like_sweet_recipe(result):
+    ingredient_names = [
+        ingredient.get("name", "")
+        for ingredient in result.get("ingredients", [])
+        if isinstance(ingredient, dict)
+    ]
+    savory_text = " ".join([result.get("name", ""), *ingredient_names]).casefold()
+    if re.search(
+        r"\b(chicken|beef|steak|pork|bacon|sausage|salmon|tuna|turkey|cod|shrimp|prawn)\b",
+        savory_text,
+    ):
+        return False
+    sweet_text = " ".join([result.get("name", ""), *ingredient_names, *result.get("steps", [])]).casefold()
+    return bool(re.search(
+        r"\b(sweet|dessert|pancake|waffle|muffin|cake|cookie|oatmeal|porridge|smoothie|banana|apple|berry|berries|blueberr\w*|raspberr\w*|strawberr\w*|honey|maple syrup|coconut sugar|date|dates|fruit|yogurt)\b",
+        sweet_text,
+    ))
+
+
+def _remove_sweet_seasoning(step):
+    if re.search(r"\bpepper\b", step, flags=re.IGNORECASE):
+        return ""
+    if not re.search(r"\bsalt\b", step, flags=re.IGNORECASE):
+        return step
+    measured_salt = re.search(
+        r"\b(?:\d+(?:\s*/\s*\d+)?|\d+\.\d+)\s*(?:g|grams?|tsp|teaspoons?|tbsp|tablespoons?)\s+(?:of\s+)?salt\b",
+        step,
+        flags=re.IGNORECASE,
+    )
+    if measured_salt and not re.search(r"\bsalt\s+to\s+taste\b", step, flags=re.IGNORECASE):
+        return step
+    return ""
+
+
+def _simplify_cooking_safety_language(step):
+    if not re.search(r"\b(thermometer|doneness)\b", step, flags=re.IGNORECASE):
+        return step
+    step = re.sub(
+        r"(?:;|,|\.)\s*(?:use|check|insert|read)[^.!?]*(?:thermometer|doneness)[^.!?]*",
+        "",
+        step,
+        flags=re.IGNORECASE,
+    )
+    step = re.sub(r"\s+until fully cooked", ". Check that it's fully cooked", step, flags=re.IGNORECASE)
+    step = re.sub(r"\s+to (?:your preferred )?doneness", ". Check that it's fully cooked", step, flags=re.IGNORECASE)
+    step = re.sub(r"\s+to check (?:safe )?doneness", ". Check that it's fully cooked", step, flags=re.IGNORECASE)
+    if not re.search(r"check that it's fully cooked", step, flags=re.IGNORECASE):
+        step = step.rstrip(" .;,") + ". Check that it's fully cooked"
+    return re.sub(r"\.{2,}", ".", step).strip()
 
 
 def _fdc_json(endpoint, payload=None):
@@ -495,7 +592,7 @@ def _local_recipe(ingredients_text, taste):
     fat_note = (
         "Heat the pan using the listed cooking fat."
         if cooking_fat_listed
-        else "For a healthy option, I suggest using coconut oil, avocado oil, animal fat, or butter to grease the pan."
+        else "Use one of the listed cooking-fat choices for the pan."
     )
     steps = []
 
@@ -522,10 +619,10 @@ def _local_recipe(ingredients_text, taste):
     elif meat_name:
         name = f"Savory {title_ingredients} Skillet"
         steps = [
-            f"Cut the listed {meat_name} into evenly sized pieces. Cook it in a pan until fully cooked; use a food thermometer to check safe doneness.",
+            f"Cut the listed {meat_name} into evenly sized pieces. Cook it in a pan. Check that it's fully cooked.",
             fat_note,
             "Add the remaining listed ingredients that need cooking and cook until tender and hot. Stir in ready-to-eat ingredients near the end.",
-            "Season with salt and black pepper to taste unless they were already listed, then serve.",
+            "Season with salt and pepper to taste, then serve.",
         ]
     elif egg_name:
         name = f"Savory {title_ingredients} Egg Skillet"
@@ -533,21 +630,21 @@ def _local_recipe(ingredients_text, taste):
             "Whisk the listed eggs in a bowl. Stir in the remaining listed ingredients.",
             f"Warm a non-stick pan over medium-low heat. {fat_note}",
             "Pour in the mixture and cook, stirring gently, until the eggs are fully set and any raw ingredients are cooked through.",
-            "Season with salt and black pepper to taste unless they were already listed, then serve.",
+            "Season with salt and pepper to taste, then serve.",
         ]
     elif oats_name:
         name = f"Savory {title_ingredients} Oat Bowl"
         steps = [
             "Add the listed oats and water to a small pot and cook over medium heat, stirring, until soft.",
             "Cook any remaining listed ingredients that need cooking until fully done; stir in ready-to-eat ingredients near the end.",
-            "Season with salt and black pepper to taste unless they were already listed, then serve.",
+            "Season with salt and pepper to taste, then serve.",
         ]
     else:
         name = f"Savory {title_ingredients} Bowl"
         steps = [
             "Cut any listed fresh ingredients into bite-sized pieces and cook ingredients that need cooking until fully done.",
             "Combine the prepared ingredients in a bowl, using only what was listed.",
-            "Season with salt and black pepper to taste unless they were already listed, then serve.",
+            "Season with salt and pepper to taste, then serve.",
         ]
 
     parsed = _parse_recipe(json.dumps({
@@ -635,13 +732,14 @@ def recipe():
         return {"error": "Invalid preference"}, 400
     prompt = (
         "Write one practical recipe in English using only the ingredients the user listed. Do not introduce any other food ingredients. "
-        "Water is always available and may be used. For savory recipes only, include salt and black pepper to taste unless the user listed either one. Never include or suggest salt or pepper anywhere in a sweet recipe, even as optional seasoning. For Surprise me, follow the taste of the recipe you create: add salt and pepper only if it is savory. "
+        "Water is always available and may be used. For savory recipes only, keep salt and pepper out of the ingredients list and mention 'Season with salt and pepper to taste' in the cooking steps. Never include pepper in a sweet recipe. Do not add salt to taste to a sweet recipe; only mention a measured quantity of salt in the method when it is genuinely required for baking. For Surprise me, decide whether the recipe is sweet or savory, and apply the matching seasoning rules. "
         "For savory recipes, if the recipe genuinely needs a specific larger amount of salt, state that amount in the recipe instructions and do not add a separate to-taste amount. "
-        "Do not add spices, herbs, oil, sauces, broth, garnish, sweeteners, or other ingredients unless the user listed them. "
-        "If a cooking fat is necessary for frying and the user did not list one, do not add it as a required ingredient. Instead, add this optional note in English: For a healthy option, I suggest using coconut oil, avocado oil, animal fat, or butter. "
+        "Do not use the words 'doneness' or 'thermometer'. For meat, say 'Check that it’s fully cooked'. "
+        "Do not add spices, herbs, sauces, broth, garnish, sweeteners, or other ingredients unless the user listed them. The standard cooking-fat options line below is the only exception. "
+        "Whenever a recipe fries or needs cooking oil/fat for a pan, include this exact ingredient line: 'For a healthy choice choose avocado oil, coconut oil, butter or animal fat for the pan (1-2 tsp)'. This line lists alternatives; the user chooses one. "
         "Keep every instruction consistent with the ingredient list. Use the requested taste. Return JSON only with name, servings, ingredients, and steps. "
         "Set servings to an integer from 1 to 6. Ingredients must be an array of objects with name (a simple generic food name suitable for USDA FoodData Central search), amount (a readable quantity such as '1/2 cup' or '2 large'), and grams (the estimated edible weight in grams for the whole recipe as a number). "
-        "Use grams:null only for unmeasured 'to taste' seasonings. Include only user-provided ingredients, water, and salt and pepper when allowed by the savory/sweet rules above. Do not include an optional cooking-fat suggestion in the ingredients array; put it only in a step. Keep ingredients to 10 or fewer and steps to 5 or fewer. "
+        "Use grams:null for unmeasured seasonings and the optional cooking-fat choice. Include only user-provided ingredients, water, and the exact cooking-fat line above when pan-cooking; salt and pepper belong only in the savory cooking steps. Keep ingredients to 10 or fewer and steps to 5 or fewer. "
         + json.dumps({"ingredients": ingredients.strip(), "taste": taste})
     )
     result = _generate_gemini_recipe(prompt, taste)
