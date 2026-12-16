@@ -229,3 +229,13 @@ ingredientOptions.addEventListener("change", event => {
 });
 
 syncChoices();
+
+const recipeParams = new URLSearchParams(location.search);
+const prefilledIngredients = recipeParams.get("ingredients");
+if (prefilledIngredients && prefilledIngredients.length <= ingredientInput.maxLength) {
+  ingredientInput.value = prefilledIngredients;
+  const requestedTaste = recipeParams.get("taste");
+  const tasteChoice = requestedTaste && form.querySelector(`input[name="taste"][value="${CSS.escape(requestedTaste)}"]`);
+  if (tasteChoice) tasteChoice.checked = true;
+  syncChoices();
+}

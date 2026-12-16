@@ -417,6 +417,150 @@ header .my-collection-button {
     font-weight: 700;
     text-decoration: none;
 }
+
+.site-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.nav-pill,
+.collection-nav .recipe-list-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 42px;
+    padding: 8px 16px;
+    border: 1px solid #c9daea;
+    border-radius: 999px;
+    background: #d3e6f7;
+    color: #122c47;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.protein-page {
+    padding: 24px;
+    margin-top: 16px;
+    border-radius: 26px;
+    background: #d3e6f7;
+}
+
+.protein-page > h1 {
+    margin: 0;
+    font-size: clamp(2rem, 4vw, 3rem);
+    letter-spacing: -.05em;
+    line-height: 1.1;
+}
+
+.protein-intro {
+    margin: 8px 0 20px;
+}
+
+.recipe-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 22px;
+}
+
+.recipe-filter a {
+    padding: 7px 14px;
+    border: 1px solid #c9daea;
+    border-radius: 999px;
+    background: #f2f7fc;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.recipe-section {
+    margin-top: 24px;
+}
+
+.recipe-section h2 {
+    margin-bottom: 12px;
+}
+
+.protein-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 18px;
+}
+
+.protein-card {
+    overflow: hidden;
+    border-radius: 18px;
+    background: #f2f7fc;
+    color: #122c47;
+}
+
+.protein-card > img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
+.protein-card-content {
+    padding: 16px;
+}
+
+.protein-card h3 {
+    margin: 0 0 6px;
+    font-size: 1.2rem;
+    line-height: 1.25;
+}
+
+.protein-card p {
+    margin: 8px 0;
+}
+
+.protein-card details {
+    border-color: #c9daea;
+}
+
+.protein-card ol {
+    padding-left: 1.25rem;
+}
+
+.protein-card li + li {
+    margin-top: 6px;
+}
+
+.use-ingredients {
+    display: inline-flex;
+    margin-top: 12px;
+    padding: 9px 14px;
+    border-radius: 999px;
+    background: #122c47;
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+@media (max-width: 550px) {
+    header {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .site-nav {
+        gap: 5px;
+        flex-wrap: wrap;
+    }
+
+    .collection-nav {
+        flex-wrap: wrap;
+    }
+
+    .site-nav a {
+        padding: 7px 10px;
+        font-size: .78rem;
+    }
+
+    .protein-page {
+        padding: 18px;
+    }
+}
 .ingredient-suggestions {
     grid-column: 1 / -1;
     display: flex;

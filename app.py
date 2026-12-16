@@ -22,6 +22,11 @@ def collection():
     return app.send_static_file("collection.html")
 
 
+@app.get("/protein-recipes")
+def protein_recipes():
+    return app.send_static_file("protein-recipes.html")
+
+
 
 INGREDIENT_SUGGESTIONS = sorted({
     "All-purpose flour", "Almond flour", "Almonds", "Apple", "Applesauce", "Baking powder", "Baking soda", "Banana",

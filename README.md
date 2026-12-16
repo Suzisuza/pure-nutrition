@@ -30,6 +30,7 @@ Ingredient suggestions contain 100 common local ingredients and query USDA FoodD
 
 ## Recent changes
 
+- Added a **Protein Recipes** page that brings together sweet and savory high-protein meal ideas with recipe photos, ingredient lists, cooking steps, and links that prefill the recipe creator. Sweet ideas use fruit and may be naturally sweetened with dates, honey, maple syrup, or coconut sugar.
 - Added a free Gemini model fallback chain, an optional OpenRouter `:free` chain, and a local recipe builder so recipe generation continues during provider outages. AWS retrieves the Gemini key from `/pure-nutrition/gemini-api-key`; the OpenRouter key is optional.
 - Added per-serving estimated calories, macros, minerals, and vitamins using USDA FoodData Central ingredient records.
 - Placed the nutrition panel after the recipe steps and added optional AWS retrieval of a personal free USDA API key to avoid the shared demo-key rate limit.
