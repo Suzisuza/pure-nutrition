@@ -28,6 +28,12 @@ def protein_recipes():
     return app.send_static_file("protein-recipes.html")
 
 
+@app.get("/healthier-sweets")
+def healthier_sweets():
+    return app.send_static_file("healthier-sweets.html")
+
+
+
 
 INGREDIENT_SUGGESTIONS = sorted({
     "All-purpose flour", "Almond flour", "Almonds", "Apple", "Applesauce", "Baking powder", "Baking soda", "Banana",
@@ -96,13 +102,12 @@ PROTEIN_RECIPE_NUTRITION_INPUTS = {
             {"name": "Almonds", "grams": 10},
         ],
     },
-    "cottage-cheese-banana-pancakes": {
+    "cottage-cheese-pancakes": {
         "servings": 1,
         "nutrition_ingredients": [
             {"name": "Cottage cheese", "grams": 100},
             {"name": "Eggs", "grams": 100},
-            {"name": "Oats", "grams": 40},
-            {"name": "Banana", "grams": 100},
+            {"name": "Oat flour", "grams": 40},
         ],
     },
     "chicken-quinoa-avocado-bowl": {
@@ -126,6 +131,25 @@ PROTEIN_RECIPE_NUTRITION_INPUTS = {
             {"name": "Cottage cheese", "grams": 50},
             {"name": "Avocado", "grams": 70},
             {"name": "Spinach", "grams": 30},
+        ],
+    },
+}
+
+HEALTHIER_SWEETS_NUTRITION_INPUTS = {
+    "fudgy-brownie-cheesecake-bars": {
+        # The creator does not specify a serving count; the page transparently
+        # estimates one serving as one eighth of the batch.
+        "servings": 8,
+        "nutrition_ingredients": [
+            {"name": "Almond flour", "grams": 144},
+            {"name": "Cocoa powder", "grams": 50.2},
+            {"name": "Maple syrup", "grams": 80},
+            {"name": "Coconut oil", "grams": 54.4},
+            {"name": "Almond milk", "grams": 45},
+            {"name": "Vanilla extract", "grams": 6.3},
+            {"name": "Cream cheese", "grams": 250},
+            {"name": "Lemon juice", "grams": 5},
+            {"name": "Milk", "grams": 15},
         ],
     },
 }
@@ -160,9 +184,17 @@ def _parse_recipe(text, taste):
     servings = result.get("servings", 1)
     if isinstance(servings, bool) or not isinstance(servings, int) or not 1 <= servings <= 12:
         raise ValueError("Invalid recipe serving count")
-    is_sweet_recipe = taste == "Sweet" or (
+    has_banana = any(
+        isinstance(ingredient, dict)
+        and isinstance(ingredient.get("name"), str)
+        and re.search(r"\bbananas?\b", ingredient.get("name", ""), re.IGNORECASE)
+        for ingredient in ingredients
+    )
+    is_sweet_recipe = has_banana or taste == "Sweet" or (
         taste == "Surprise me" and _looks_like_sweet_recipe(result)
     )
+    if has_banana:
+        result["name"] = re.sub(r"\bsavory\b", "Sweet", result["name"], flags=re.IGNORECASE)
 
     display_items = []
     nutrition_ingredients = []
@@ -436,6 +468,24 @@ def protein_recipe_nutrition():
     return {"recipes": PROTEIN_RECIPE_NUTRITION_CACHE["recipes"]}
 
 
+HEALTHIER_SWEETS_NUTRITION_CACHE = {"created": 0.0, "recipes": None, "ttl": 600}
+
+
+@app.get("/healthier-sweets/nutrition")
+def healthier_sweets_nutrition():
+    now = time.monotonic()
+    cache = HEALTHIER_SWEETS_NUTRITION_CACHE
+    if cache["recipes"] is None or now - cache["created"] >= cache["ttl"]:
+        recipes = {
+            recipe_id: _calculate_recipe_nutrition(recipe)
+            for recipe_id, recipe in HEALTHIER_SWEETS_NUTRITION_INPUTS.items()
+        }
+        cache_ttl = 600 if any(recipe.get("available") for recipe in recipes.values()) else 30
+        cache.update({"created": now, "recipes": recipes, "ttl": cache_ttl})
+    return {"recipes": cache["recipes"]}
+
+
+
 def _generate_openrouter_recipe(prompt, taste):
     key = os.getenv("OPENROUTER_API_KEY")
     if not key:
@@ -536,7 +586,7 @@ def _local_recipe(ingredients_text, taste):
     sweet_terms = ("banana", "apple", "berry", "blueberry", "raspberry", "strawberry", "honey", "maple", "coconut sugar", "oat", "yogurt", "milk", "flour", "raisin", "date", "pineapple", "orange")
     savory_terms = ("chicken", "beef", "steak", "salmon", "tuna", "turkey", "tofu", "bean", "lentil", "egg", "spinach", "broccoli", "tomato", "pepper", "mushroom", "onion", "potato", "carrot", "cheese")
     all_names = " ".join(names).casefold()
-    is_sweet = taste == "Sweet" or (
+    is_sweet = bool(re.search(r"\bbananas?\b", all_names)) or taste == "Sweet" or (
         taste == "Surprise me"
         and any(term in all_names for term in sweet_terms)
         and not any(term in all_names for term in savory_terms)
@@ -562,17 +612,41 @@ def _local_recipe(ingredients_text, taste):
             return "2 large", 100
         if "banana" in normalized:
             return "1 medium", 118
-        if "flour" in normalized:
-            return "1/2 cup", 60
+        if "apple" in normalized:
+            return "1 medium", 182
+        if "orange" in normalized:
+            return "1 medium", 131
+        if "carrot" in normalized:
+            return "1 medium", 61
+        if "potato" in normalized:
+            return "1 medium", 150
+        if "onion" in normalized:
+            return "1/2 medium", 55
+        if "avocado" in normalized:
+            return "1/2 medium", 70
+        if "cherry tomato" in normalized:
+            return "8 cherry tomatoes", 80
+        if "tomato" in normalized:
+            return "1 medium", 123
+        if "cucumber" in normalized:
+            return "1/2 small", 80
+        if "spinach" in normalized:
+            return "1 cup / 2.4 dl", 30
+        if any(term in normalized for term in ("blueberr", "raspberr", "strawberr", "berry")):
+            return "1/3 cup / 0.8 dl", 50
         if "oat" in normalized:
-            return "1/2 cup", 40
+            return "1/2 cup / 1.2 dl", 40
+        if "flour" in normalized:
+            return "1/2 cup / 1.2 dl", 60
+        if "cottage cheese" in normalized:
+            return "1/2 cup / 1.2 dl", 100
         if "milk" in normalized or "yogurt" in normalized:
-            return "1/2 cup", 120
+            return "1/2 cup / 1.2 dl", 120
         if any(term in normalized for term in ("chicken", "beef", "steak", "salmon", "tuna", "turkey", "tofu")):
-            return "150 g", 150
+            return "1 portion", 150
         if "oil" in normalized or "butter" in normalized or "animal fat" in normalized:
             return "1 teaspoon", 5
-        return "1/2 cup", 80
+        return "1/2 cup / 1.2 dl", 80
 
     recipe_ingredients = []
     for name in [*names, *added_seasonings]:
@@ -730,15 +804,18 @@ def recipe():
     taste = data.get("taste")
     if taste not in ("Sweet", "Savory", "Surprise me"):
         return {"error": "Invalid preference"}, 400
+    banana_forces_sweet = bool(re.search(r"\bbananas?\b", ingredients, re.IGNORECASE)) and taste != "Sweet"
+    if banana_forces_sweet:
+        taste = "Sweet"
     prompt = (
         "Write one practical recipe in English using only the ingredients the user listed. Do not introduce any other food ingredients. "
-        "Water is always available and may be used. For savory recipes only, keep salt and pepper out of the ingredients list and mention 'Season with salt and pepper to taste' in the cooking steps. Never include pepper in a sweet recipe. Do not add salt to taste to a sweet recipe; only mention a measured quantity of salt in the method when it is genuinely required for baking. For Surprise me, decide whether the recipe is sweet or savory, and apply the matching seasoning rules. "
+        "Any recipe containing banana is always sweet, even if the user selected Savory or Surprise me. Never include salt or pepper in a banana recipe. For savory recipes without banana only, keep salt and pepper out of the ingredients list and mention 'Season with salt and pepper to taste' in the cooking steps. Never include pepper in a sweet recipe. Do not add salt to taste to a sweet recipe; only mention a measured quantity of salt in the method when it is genuinely required for baking. For Surprise me without banana, decide whether the recipe is sweet or savory, and apply the matching seasoning rules. "
         "For savory recipes, if the recipe genuinely needs a specific larger amount of salt, state that amount in the recipe instructions and do not add a separate to-taste amount. "
         "Do not use the words 'doneness' or 'thermometer'. For meat, say 'Check that it’s fully cooked'. "
         "Do not add spices, herbs, sauces, broth, garnish, sweeteners, or other ingredients unless the user listed them. The standard cooking-fat options line below is the only exception. "
         "Whenever a recipe fries or needs cooking oil/fat for a pan, include this exact ingredient line: 'For a healthy choice choose avocado oil, coconut oil, butter or animal fat for the pan (1-2 tsp)'. This line lists alternatives; the user chooses one. "
         "Keep every instruction consistent with the ingredient list. Use the requested taste. Return JSON only with name, servings, ingredients, and steps. "
-        "Set servings to an integer from 1 to 6. Ingredients must be an array of objects with name (a simple generic food name suitable for USDA FoodData Central search), amount (a readable quantity such as '1/2 cup' or '2 large'), and grams (the estimated edible weight in grams for the whole recipe as a number). "
+        "Set servings to an integer from 1 to 6. Ingredients must be an array of objects with name (a simple generic food name suitable for USDA FoodData Central search), amount (a readable kitchen measure), and grams (the estimated edible weight in grams for the whole recipe as a number). For fruit and vegetables, prefer a piece/count measure such as '1 medium avocado' or '8 cherry tomatoes'. For flour, grains, oats, dairy and liquids, give a US cup measure and its dl equivalent when practical (for example '1/2 cup / 1.2 dl'). Do not write 'approx.' or 'approximately' in ingredient names or amounts. Use tablespoons or teaspoons for small quantities. Do not include grams in amount; the app adds the gram weight in parentheses for USDA nutrition. Keep the volume measure and gram weight consistent with the ingredient. "
         "Use grams:null for unmeasured seasonings and the optional cooking-fat choice. Include only user-provided ingredients, water, and the exact cooking-fat line above when pan-cooking; salt and pepper belong only in the savory cooking steps. Keep ingredients to 10 or fewer and steps to 5 or fewer. "
         + json.dumps({"ingredients": ingredients.strip(), "taste": taste})
     )
@@ -754,7 +831,10 @@ def recipe():
     if not result:
         return {"error": "Please enter a practical combination of up to ten ingredients."}, 400
     result["nutrition"] = _calculate_recipe_nutrition(result)
-    return {"recipe": result, "provider": provider}
+    response = {"recipe": result, "provider": provider}
+    if banana_forces_sweet:
+        response["notice"] = "Banana recipes are always sweet, so salt and pepper have been left out."
+    return response
 
 @app.post("/recipe/search")
 def search_recipes():

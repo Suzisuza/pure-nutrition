@@ -119,24 +119,39 @@ result.innerHTML = `<div class="recipe-loading" role="status" aria-live="polite"
   try {
     let recipe;
     let recipeProvider;
+    let recipeNotice;
     if (location.protocol !== "file:") {
       const response = await fetch("/recipe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ingredients,taste})});
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "The server is busy at the moment. Please try again shortly.");
       recipe = data.recipe;
       recipeProvider = data.provider;
+      recipeNotice = data.notice;
     }
     if (!recipe) throw new Error("The server is busy at the moment. Please try again shortly.");
     await keepSpinnerVisible();
     result.replaceChildren();
+    if (recipeNotice) add(result, "p", recipeNotice);
     add(result,"small",recipeProvider === "Local backup" ? "Quick recipe · local backup" : "AI-generated recipe");
     add(result,"h3",recipe.name);
     showRecipe(result,recipe);
-    const save = add(result,"button","Save to collection");
+    const save = add(result,"button",collection.some(item => item.name === recipe.name) ? "♥" : "♡");
+    save.className = "recipe-save-button recipe-save-button--generated";
+    const hasSaved = () => collection.some(item => item.name === recipe.name);
+    save.setAttribute("aria-label", hasSaved() ? `Remove ${recipe.name} from My collection` : `Save ${recipe.name} to My collection`);
+    save.setAttribute("aria-pressed", String(hasSaved()));
+    save.title = hasSaved() ? "Remove from My collection" : "Save to My collection";
     save.onclick = () => {
-      if (!collection.some(item => item.name === recipe.name)) collection.push(recipe);
-      try {localStorage.setItem("recipe-project",JSON.stringify(collection));save.textContent="Saved";} catch {save.textContent="Saved for this session";}
-      save.disabled=true;
+      const savedIndex = collection.findIndex(item => item.name === recipe.name);
+      if (savedIndex >= 0) collection.splice(savedIndex, 1);
+      else collection.push(recipe);
+      const isSaved = savedIndex < 0;
+      let stored = false;
+      try {localStorage.setItem("recipe-project",JSON.stringify(collection));stored=true;} catch {}
+      save.textContent = isSaved ? "♥" : "♡";
+      save.setAttribute("aria-pressed", String(isSaved));
+      save.setAttribute("aria-label", isSaved ? `Remove ${recipe.name} from My collection` : `Save ${recipe.name} to My collection`);
+      save.title = stored ? (isSaved ? "Remove from My collection" : "Save to My collection") : "Could not update My collection";
     };
     result.scrollIntoView({behavior: "smooth", block: "start"});
   } catch (error) {

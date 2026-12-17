@@ -304,8 +304,8 @@ summary {
 }
 
 .collection-nav .home-button {
-    background: #122c47;
-    color: #fff;
+    background: #d3e6f7;
+    color: #122c47;
 }
 
 .collection-nav .find-recipe-button {
@@ -339,6 +339,12 @@ summary {
     background: #d3e6f7;
 }
 
+.brand:hover,
+.brand:focus-visible {
+    background: royalblue;
+    color: #fff;
+}
+
 .brand-home-group {
     display: flex;
     align-items: center;
@@ -353,8 +359,8 @@ summary {
     padding: 8px 16px;
     border: 1px solid #c9daea;
     border-radius: 999px;
-    background: #122c47;
-    color: #fff;
+    background: #d3e6f7;
+    color: #122c47;
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
@@ -463,6 +469,31 @@ header .my-collection-button {
     text-decoration: none;
 }
 
+.header-home-button:hover,
+.site-nav a:hover,
+.my-collection-button:hover,
+.collection-nav a:hover,
+.header-home-button:focus-visible,
+.site-nav a:focus-visible,
+.my-collection-button:focus-visible,
+.collection-nav a:focus-visible {
+    background: royalblue;
+    color: #fff;
+}
+
+button:hover:not(:disabled),
+input[type="button"]:hover:not(:disabled),
+input[type="submit"]:hover:not(:disabled) {
+    background: royalblue;
+    border-color: royalblue;
+    color: #fff;
+}
+
+a:hover,
+a:focus-visible {
+    text-decoration-color: royalblue;
+}
+
 .protein-page {
     padding: 24px;
     margin-top: 16px;
@@ -511,19 +542,76 @@ header .my-collection-button {
     gap: 18px;
 }
 
+.healthier-sweets-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .protein-card {
+    position: relative;
     overflow: hidden;
     border-radius: 18px;
     background: #f2f7fc;
     color: #122c47;
 }
 
-.protein-card > img {
+/* Recipe cards should begin directly at the image, without the generic article divider. */
+.protein-card:not(:empty) {
+    margin-top: 0;
+    border-top: 0;
+    padding-top: 0;
+}
+
+.recipe-save-button {
+    position: absolute;
+    z-index: 1;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    min-height: 30px;
+    padding: 0;
+    border: 1px solid #c9daea;
+    border-radius: 999px;
+    background: #f2f7fc;
+    color: #122c47;
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.recipe-save-button:disabled {
+    cursor: default;
+    opacity: .8;
+}
+
+#result {
+    position: relative;
+}
+
+.recipe-save-button--generated {
+    top: 18px;
+    right: 14px;
+}
+
+.protein-card-image {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: clamp(220px, 30vw, 300px);
+    overflow: hidden;
+    background: #d3e6f7;
+}
+
+.protein-card-image__photo {
     display: block;
     width: 100%;
-    height: 150px;
-    aspect-ratio: auto;
-    object-fit: cover;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
 }
 
 .protein-card-content {
@@ -660,6 +748,10 @@ header .my-collection-button {
     .protein-page {
         padding: 18px;
     }
+
+    .healthier-sweets-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 .ingredient-suggestions {
     grid-column: 1 / -1;
@@ -744,4 +836,13 @@ header .my-collection-button {
     display: block;
     margin-top: 9px;
     font-size: .78rem;
+}
+
+.collection-heart-mark {
+    display: inline-block;
+    margin-left: .5em;
+    color: #438fcf;
+    font-size: 1.45em;
+    line-height: 1;
+    vertical-align: -0.1em;
 }

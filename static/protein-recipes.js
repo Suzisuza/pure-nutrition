@@ -17,6 +17,7 @@ const fallbackNutrients = [
 ].map(([label, unit, group]) => ({label, unit, group, value: null}));
 
 function renderNutrients(card, nutrition) {
+  card.recipeNutrition = nutrition || null;
   const rows = nutrition?.nutrients?.length ? nutrition.nutrients : fallbackNutrients;
   const protein = rows.find(item => item.label === "Protein");
   card.querySelector("[data-protein]").textContent = protein?.value == null
