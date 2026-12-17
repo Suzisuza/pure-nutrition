@@ -63,13 +63,14 @@ try {
 function renderCollection() {
     saved.replaceChildren();
     if (recipes.length === 0) {
-        saved.textContent = "Your saved recipes will appear here.";
         return;
     }
 
     recipes.forEach((recipe, index) => {
         const card = add(saved, "details", "");
-        const summary = add(card, "summary", recipe.name);
+        const summary = add(card, "summary", "");
+        const title = add(summary, "span", recipe.name);
+        title.className = "saved-recipe-title";
         const remove = add(summary, "button", "Delete");
         remove.type = "button";
         remove.className = "delete-recipe";

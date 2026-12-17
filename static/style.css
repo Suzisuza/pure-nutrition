@@ -286,6 +286,28 @@ summary {
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
+    list-style: none;
+}
+
+#saved summary::-webkit-details-marker {
+    display: none;
+}
+
+#saved summary::before {
+    content: "▶";
+    flex: 0 0 auto;
+    margin-right: -.55rem;
+    color: #122c47;
+    font-size: .72em;
+    transition: transform .18s ease;
+}
+
+#saved details[open] > summary::before {
+    transform: rotate(90deg);
+}
+
+#saved .saved-recipe-title {
+    margin-right: auto;
 }
 
 .delete-recipe {
@@ -315,15 +337,16 @@ summary {
     align-items: center;
     justify-content: center;
     min-height: 42px;
-    padding: 8px 16px;
+    padding: 8px 12px;
     border: 1px solid #c9daea;
     border-radius: 999px;
     font-weight: 650;
     text-decoration: none;
+    white-space: nowrap;
 }
 
 .collection-nav .home-button {
-    background: #d3e6f7;
+    background: turquoise;
     color: #122c47;
 }
 
@@ -340,6 +363,35 @@ summary {
     .collection-nav a {
         padding: 7px 12px;
         font-size: .82rem;
+    }
+}
+
+@media (max-width: 900px) {
+    header {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .collection-nav {
+        flex: 1 1 100%;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 7px;
+    }
+
+    .collection-nav a {
+        padding: 7px 12px;
+    }
+
+    .site-nav {
+        flex: 1 1 100%;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 7px;
+    }
+
+    .site-nav a {
+        padding: 7px 12px;
     }
 }
 
@@ -466,26 +518,71 @@ header .my-collection-button {
     font-size: .95rem;
     font-weight: 700;
     text-decoration: none;
+    white-space: nowrap;
 }
 
 .site-nav {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
 }
 
 .nav-pill,
-.collection-nav .recipe-list-button {
+.collection-nav .recipe-list-button,
+.collection-nav .find-recipe-button,
+.current-nav-item {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     min-height: 42px;
-    padding: 8px 16px;
+    padding: 8px 12px;
     border: 1px solid #c9daea;
     border-radius: 999px;
     background: #d3e6f7;
     color: #122c47;
     font-weight: 700;
     text-decoration: none;
+    white-space: nowrap;
+}
+
+.nav-egg-icon {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    margin-left: 6px;
+    flex: 0 0 auto;
+    line-height: 1;
+}
+
+.current-nav-item {
+    cursor: default;
+}
+
+header a[href="/collection"] {
+    background: #d3e6f7;
+    color: #122c47;
+}
+
+header a[href="/collection"]:hover,
+header a[href="/collection"]:focus-visible {
+    background: #40e0d0;
+    color: #122c47;
+}
+
+header .collection-nav a.find-recipe-button[href="/collection"]:hover,
+header .collection-nav a.find-recipe-button[href="/collection"]:focus-visible {
+    background: #40e0d0;
+    color: #122c47;
+}
+
+#recipe-form {
+    scroll-margin-top: 145px;
+}
+
+.site-nav a[aria-current="page"],
+.collection-nav a[aria-current="page"] {
+    pointer-events: none;
+    cursor: default;
 }
 
 .header-home-button:hover,

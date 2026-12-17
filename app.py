@@ -157,6 +157,20 @@ HEALTHIER_SWEETS_NUTRITION_INPUTS = {
             {"name": "Milk", "grams": 15},
         ],
     },
+    "blueberry-chocolate-cups": {
+        "servings": 12,
+        "nutrition_ingredients": [
+            {"name": "Chickpeas, canned, drained", "grams": 240},
+            {"name": "Oats", "grams": 90},
+            {"name": "Dates", "grams": 90},
+            {"name": "Peanut butter powder", "grams": 25},
+            {"name": "Vanilla extract", "grams": 10},
+            {"name": "Blueberries", "grams": 300},
+            {"name": "Maple syrup", "grams": 20},
+            {"name": "Chia seeds", "grams": 12},
+            {"name": "Dark chocolate, 70-85% cacao", "grams": 130},
+        ],
+    },
 }
 
 IRON_RECIPE_NUTRITION_INPUTS = {

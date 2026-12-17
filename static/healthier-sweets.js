@@ -18,8 +18,10 @@ const fallbackNutrients = [
 
 function renderNutrition(card, nutrition) {
   card.recipeNutrition = nutrition || null;
+  const servingLabel = card.dataset.servingLabel || "bar";
   const rows = nutrition?.nutrients?.length ? nutrition.nutrients : fallbackNutrients;
   const calories = rows.find(item => item.label === "Calories");
+  card.querySelector("[data-calorie-label]").textContent = `Calories per ${servingLabel}:`;
   card.querySelector("[data-calories]").textContent = calories?.value == null
     ? "-"
     : `${calories.value} ${calories.unit}`;
@@ -47,7 +49,7 @@ function renderNutrition(card, nutrition) {
     output.append(grid);
   }
   const note = document.createElement("small");
-  note.textContent = "Estimated per bar from USDA FoodData Central ingredient records. A dash means a value was unavailable.";
+  note.textContent = `Estimated per ${servingLabel} from USDA FoodData Central ingredient records. A dash means a value was unavailable.`;
   output.append(note);
 }
 
