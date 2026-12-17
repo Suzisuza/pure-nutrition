@@ -539,12 +539,30 @@ a:focus-visible {
 }
 
 .recipe-filter a {
+    display: inline-flex;
+    align-items: center;
     padding: 7px 14px;
     border: 1px solid #c9daea;
     border-radius: 999px;
     background: #f2f7fc;
+    color: #122c47;
     font-weight: 650;
     text-decoration: none;
+    cursor: pointer;
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+}
+
+.recipe-filter a:hover,
+.recipe-filter a:focus-visible {
+    border-color: royalblue;
+    background: royalblue;
+    color: #fff;
+    transform: translateY(-1px);
+}
+
+.recipe-filter a:focus-visible {
+    outline: 2px solid #122c47;
+    outline-offset: 2px;
 }
 
 .recipe-section {
@@ -557,6 +575,7 @@ a:focus-visible {
 
 .protein-grid {
     display: grid;
+    align-items: start;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
     gap: 18px;
 }
