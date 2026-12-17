@@ -33,6 +33,11 @@ def healthier_sweets():
     return app.send_static_file("healthier-sweets.html")
 
 
+@app.get("/iron-rich-recipes")
+def iron_rich_recipes():
+    return app.send_static_file("iron-rich-recipes.html")
+
+
 
 
 INGREDIENT_SUGGESTIONS = sorted({
@@ -150,6 +155,78 @@ HEALTHIER_SWEETS_NUTRITION_INPUTS = {
             {"name": "Cream cheese", "grams": 250},
             {"name": "Lemon juice", "grams": 5},
             {"name": "Milk", "grams": 15},
+        ],
+    },
+}
+
+IRON_RECIPE_NUTRITION_INPUTS = {
+    "moroccan-beef-lentil-stew": {
+        "servings": 4,
+        "nutrition_ingredients": [
+            {"name": "Beef chuck, raw", "grams": 450}, {"name": "Lentils, dry", "grams": 190},
+            {"name": "Onions", "grams": 150}, {"name": "Carrots", "grams": 120},
+            {"name": "Tomatoes", "grams": 240}, {"name": "Tomato paste", "grams": 16},
+            {"name": "Garlic", "grams": 12},
+        ],
+    },
+    "beef-kidney-bean-chili": {
+        "servings": 4,
+        "nutrition_ingredients": [
+            {"name": "Ground beef, 90% lean, raw", "grams": 450}, {"name": "Kidney beans, canned", "grams": 425},
+            {"name": "Onions", "grams": 150}, {"name": "Red bell pepper", "grams": 150},
+            {"name": "Tomatoes, canned", "grams": 400}, {"name": "Tomato paste", "grams": 30},
+            {"name": "Garlic", "grams": 12},
+        ],
+    },
+    "chicken-spinach-lentil-traybake": {
+        "servings": 4,
+        "nutrition_ingredients": [
+            {"name": "Chicken breast, raw", "grams": 600}, {"name": "Lentils, dry", "grams": 190},
+            {"name": "Spinach, raw", "grams": 120}, {"name": "Onions", "grams": 150},
+            {"name": "Tomatoes", "grams": 240}, {"name": "Lemon juice", "grams": 30},
+            {"name": "Garlic", "grams": 12},
+        ],
+    },
+    "alexandrian-spiced-beef-liver": {
+        "servings": 4,
+        "nutrition_ingredients": [
+            {"name": "Beef liver, raw", "grams": 500}, {"name": "Onions", "grams": 150},
+            {"name": "Red bell pepper", "grams": 150}, {"name": "Garlic", "grams": 12},
+            {"name": "Lemon juice", "grams": 30},
+        ],
+    },
+    "red-lentil-coconut-daal": {
+        "servings": 5,
+        "nutrition_ingredients": [
+            {"name": "Red lentils, dry", "grams": 240}, {"name": "Onions", "grams": 110},
+            {"name": "Carrots", "grams": 120}, {"name": "Tomatoes", "grams": 246},
+            {"name": "Tomato paste", "grams": 16}, {"name": "Ginger root", "grams": 15},
+            {"name": "Garlic", "grams": 12}, {"name": "Coconut milk", "grams": 200},
+        ],
+    },
+    "lentil-stuffed-peppers": {
+        "servings": 4,
+        "nutrition_ingredients": [
+            {"name": "Red bell pepper", "grams": 600}, {"name": "Lentils, cooked", "grams": 400},
+            {"name": "Brown rice, cooked", "grams": 300}, {"name": "Tomatoes", "grams": 240},
+            {"name": "Feta cheese", "grams": 80}, {"name": "Onions", "grams": 100},
+            {"name": "Lemon juice", "grams": 30},
+        ],
+    },
+    "black-sesame-date-pumpkin-bites": {
+        "servings": 12,
+        "nutrition_ingredients": [
+            {"name": "Dates", "grams": 180}, {"name": "Black sesame paste", "grams": 60},
+            {"name": "Cocoa powder", "grams": 25}, {"name": "Pumpkin seed kernels", "grams": 60},
+            {"name": "Walnuts", "grams": 30}, {"name": "Shredded coconut", "grams": 25},
+        ],
+    },
+    "date-sweetened-black-bean-brownies": {
+        "servings": 9,
+        "nutrition_ingredients": [
+            {"name": "Black beans, cooked", "grams": 250}, {"name": "Dates", "grams": 180},
+            {"name": "Cocoa powder", "grams": 40}, {"name": "Almond butter", "grams": 60},
+            {"name": "Eggs", "grams": 100}, {"name": "Baking powder", "grams": 4},
         ],
     },
 }
@@ -479,6 +556,23 @@ def healthier_sweets_nutrition():
         recipes = {
             recipe_id: _calculate_recipe_nutrition(recipe)
             for recipe_id, recipe in HEALTHIER_SWEETS_NUTRITION_INPUTS.items()
+        }
+        cache_ttl = 600 if any(recipe.get("available") for recipe in recipes.values()) else 30
+        cache.update({"created": now, "recipes": recipes, "ttl": cache_ttl})
+    return {"recipes": cache["recipes"]}
+
+
+IRON_RECIPE_NUTRITION_CACHE = {"created": 0.0, "recipes": None, "ttl": 600}
+
+
+@app.get("/iron-rich-recipes/nutrition")
+def iron_rich_recipe_nutrition():
+    now = time.monotonic()
+    cache = IRON_RECIPE_NUTRITION_CACHE
+    if cache["recipes"] is None or now - cache["created"] >= cache["ttl"]:
+        recipes = {
+            recipe_id: _calculate_recipe_nutrition(recipe)
+            for recipe_id, recipe in IRON_RECIPE_NUTRITION_INPUTS.items()
         }
         cache_ttl = 600 if any(recipe.get("available") for recipe in recipes.values()) else 30
         cache.update({"created": now, "recipes": recipes, "ttl": cache_ttl})
